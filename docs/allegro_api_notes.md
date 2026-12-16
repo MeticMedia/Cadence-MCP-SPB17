@@ -1385,3 +1385,66 @@ copper, all from the bridge. The traps, in the order they bit:
   `exists(s k->segments equal(car(s->startEnd) list(x y)) || equal(cadr(s->startEnd) list(x y)))`.
 - **Deleting a via can take its attached cline with it.** A cline that ended on a deleted via was gone
   afterwards without an explicit delete; check with the dangle checker rather than assuming either way.
+
+## 20. The install is unpatched, and the hotfixes fix our failures
+
+First recorded 2026-07-29; it dropped out of this repo when the design was split into its own
+repo. Re-checked 2026-12-16, with nothing changed.
+
+**This machine runs base 17.4 with no hotfix applied.** Four independent checks:
+
+- `<CDS_ROOT>/README_CCR.txt` still holds the Sep 2019 placeholder: *"This file is empty at this
+  time. When a 17.4 hotfix is installed, this file will be updated with the current list of fixed
+  CCRs."*
+- the only install log is the original, `InstLogSpb12062019_052753.txt`; a hotfix writes its own
+- `allegro.exe`, `Capture.exe` and `pspice.exe` report file version `17.4-2019`, dated 2019-10-07
+- the apps report `17.4P001`, the base release level
+
+**The last hotfix for this line is HF039 (1 Dec 2023), `Hotfix_SPB17.40.039_wint`.** Hotfixes are
+cumulative and install over base 17.4. These fixed CCRs, quoted, cover the areas where this
+project has hit trouble:
+
+| Hotfix | Entry |
+|---|---|
+| 018–028 | *"Opening .dra files in batch mode using SKILL shows the message, 'Unable to open cdt file'"* |
+| 018–028 | *"Unable to open some release 17.2-2016 padstacks in release 17.4-2019"* |
+| 018–028 | multiple Log4j / Log4Shell security patches |
+| 039 | *"Allegro PCB Editor stops responding when clines are stacked on the same layer"* |
+| 039 | *"Netlist import doesn't finish"* |
+| 039 | *"Replaying script recorded in 'Macro record mode' for adding room outline hangs"* |
+
+The first row is the strongest match. `axlOpenDesignForBatch` on a `.dra` crashed PCB Designer four
+times, including on a symbol already converted to 17.4 and saved, so version conversion is not the
+cause. The other rows match batch `.dra` opening, 17.2→17.4 library compatibility, netlist import,
+script replay and editor hangs.
+
+**Don't over-read the list.** Each CCR is one terse line, and *"stops responding when clines are
+stacked"* may be a different fault that merely presents the same way. What is defensible: the
+binaries are years unpatched, and the fix list covers our problem areas.
+
+### Getting it
+
+SPB 17.4 is out of support, and it is no longer listed in Download Manager or on
+downloads.cadence.com. Cadence staff on the community forum say to file a case on
+ask.cadence.com and have a support AE provide it; the OrCAD reseller is the other route.
+Entitlement depends on maintenance status. The licence here is a perpetual `OrCAD_PCB_Designer_Basics` /
+`OrCAD_PCB_Editor_Basics` at version 17.4, which any 17.4 hotfix will run under.
+Ask for the README too, to check the minimum License Manager version (12.08-s001 here).
+
+Two items in `C:/Users/16023/Downloads` are not hotfixes and do not count:
+
+- `Base_SPB17.40.000_*` is the base installer
+- `Base_SPBS17.41.000_wint_1of1` holds a 318-byte zip and a PDF
+
+### If a hotfix is applied
+
+- **Back up `<CDS_ROOT>/tools/capture/tclscripts/capAutoLoad/capBridgeServerInit.tcl` first.** It
+  lives *inside* the install tree, and a hotfix may overwrite or remove it. It is the file that
+  auto-starts the Capture bridge. The Allegro side (`%HOME%/pcbenv/allegro.ilinit`) and this repo
+  are outside the install and should survive.
+- Copy the designs you care about first. Files saved after the hotfix should still open in base
+  17.4-2019, but confirm that with Cadence rather than assume it.
+- Expect the 17.2 `.dra` conversion prompts to reappear on vendor-derived symbols.
+- Afterwards, check that both bridges come up, rerun `bridge/test_bridge.py`, and repeat the
+  §16 STEP / 3D Canvas checks (`step_mapping.py list` / `attachments`). Everything in these notes
+  was learned on the unpatched build.
