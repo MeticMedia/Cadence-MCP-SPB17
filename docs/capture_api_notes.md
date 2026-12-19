@@ -144,19 +144,26 @@ exactly what makes this failure look like a success.
 3. reopen, then read back to confirm
 ```
 
-### ✅ Update (Dec 2026): Capture's own menu command persists, and a disk check
+### Update (Dec 2026): what persisted, what did not, and a disk check
 
-Capture's Tcl `Menu` command runs the real GUI handler, which writes the index
-that `SaveDesign` skips. Over the bridge:
+⛔ **Correction.** An earlier version of this section said Capture's Tcl
+`Menu "File::Save"` (run over the bridge) persists property edits. A later
+controlled test disproved it: with a `PCB Footprint` edit in memory, each of
+these rewrote the file and left the OLD value on disk (checked by netlisting a
+copy, below):
 
 ```
-python bridge/capture_bridge.py eval 'Menu "File::Save"'      # returns 1
+capture_bridge.py eval 'Menu "File::Save"'                  -> old value on disk
+Ctrl+S in the Capture window                                 -> old value on disk
+::capBridge::saveDesign, then Menu "File::Save"             -> old value on disk
 ```
 
-Verified once (15 parts, both part-number spellings): `saveDesign` → disk still
-old; `Menu "File::Save"` → disk new. No GUI interaction and no close/reopen
-needed. Cadence's own scripts use the same command (`Menu "File::Save"`
-appears in `tools/capture/tclscripts`).
+What DID persist: a GUI **File → Save clicked in Capture while the project tree
+showed the design as modified** (`<design>.dsn*`, `SCHEMATIC1*`). The `*` appeared
+only after some of the attempts above; what sets it is not yet pinned down. The
+first success (15 part numbers) happened in a window where a keyboard File → Save
+and a bridge `Menu "File::Save"` were both sent, so it cannot be credited to
+either. Treat every save as unproven until the disk check below agrees.
 
 **Verify from the file, not from memory, without a reopen:** copy the `.DSN`
 aside and netlist the COPY headless. `pstswp` reads the file on disk, so what
@@ -178,10 +185,17 @@ Revised procedure:
 
 ```
 1. write the property over the bridge   (every spelling, §6)
-2. capture_bridge.py eval 'Menu "File::Save"'
-3. copy the .DSN, pstswp the copy, check PART_NUMBER / values in pstchip.dat
-4. bomAudit for the in-memory view (should already agree)
+2. in Capture: confirm the tree shows the design modified (*), then File -> Save
+   (or File -> Close, Save, and reopen)
+3. copy the .DSN, pstswp the copy, check the property in pstchip.dat
+   (PART_NUMBER=, JEDEC_TYPE= for the footprint)
+4. repeat 2-3 until the disk agrees with bomAudit; never netlist for the board
+   from a file that has not passed step 3
 ```
+
+The disk check is what caught the failed saves: the netlist built right after a
+"successful" bridge save still carried the old footprints, and an ECO from it
+would have done nothing while every log said OK.
 
 ## 6. Two spellings of the same property
 

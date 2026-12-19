@@ -453,7 +453,36 @@ had passed every other check since the board's first revision.
   (refdes, pin, net, x, y, footprint) and `COMPONENT` (device, part number,
   value, placement) before vs after, plus an order-insensitive Gerber compare
   (sets of flashes/draws per film): a property-only ECO must change those
-  properties and nothing else.
+  properties and nothing else. Key the Gerber compare by aperture
+  DEFINITION, not D-code number, and follow G02/G03 arcs: new pad sizes
+  renumber apertures and an ignored arc shifts the next segment's start, and
+  either one makes untouched copper look changed.
+
+### Building a footprint over the bridge (symbol editor)
+
+- Copy an existing `.dra` to the new name and open it in the running editor
+  with `axlOpenDesign(?design path ?mode "wf")`. A 17.2 drawing raises an
+  upgrade confirm (bridge blocked until answered).
+- Check `axlDBGetDesignUnits()` first; vendor drawings are often mm.
+- Clearing: `axlAddSelectAll` only selects visible objects (`axlVisibleDesign(t)`
+  first); `axlDeleteObject` on pins returned nil yet deleted them, and
+  `design->pins` kept listing them until
+  `axlDBTransactionCommit(axlDBTransactionStart())`.
+- `axlDBCreatePin(padstack x:y make_axlPinText(...) rot)` loads the padstack
+  from PADPATH by name; `axlDBCreatePadStack` in a symbol drawing only knows
+  that drawing's layers (TOP/BOTTOM) — no inner pads.
+- `axlSaveDesign` and `axlCompileSymbol(?symbol name)` both write into the
+  editor's **working directory**, not the folder the `.dra` was opened from.
+  Move both into the library folder, or the template copy left there under the
+  same name sits beside the real one; check the compile log (`<name>.log`).
+- Swap on the board via the schematic's `PCB Footprint` + netlist ECO: netrev
+  ("Ripup symbols: Always") puts the new symbol at the old origin/rotation.
+  A later padstack-only change: `axlRefreshSymbol("NAME")` after moving the
+  new `.psm` into place (new padstack names load fresh from PADPATH).
+- Re-route by deleting and re-creating segments: deleting one segment can take
+  the rest of its cline with it, or leave pieces as **netless** clines that no
+  per-net query lists (DRC rose 4 → 12 from three such stubs). Flush and
+  re-list after every delete; finish with `dangle_check.py`.
 
 ### ⛔ Verifying fab output: count features per layer, not layers
 

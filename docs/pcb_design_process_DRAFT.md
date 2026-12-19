@@ -30,7 +30,7 @@ Provenance of each statement in this draft:
 - **[P]** proposal
 
 The first draft was written without executing anything. The review pass resolved the open
-questions that running the tools could settle (former Q1, Q2, Q7) and marked those items [V].
+questions that running the tools could settle (Q2, Q7; Q1 only in part, and an earlier claim about it was corrected) and marked those items [V].
 
 ## Five rules that apply at every stage
 
@@ -205,10 +205,12 @@ compares the library with the part.
 - Write properties over the bridge:
   `python bridge/capture_bridge.py eval "::capBridge::setPartProp {REFDES {PART_NUMBER} {value}}"`
   and the same for `{Part Number}`. Use the `eval` form; the CLI `call` form fails. [B]
-- **Persist, then prove it.** `::capBridge::saveDesign` (DBO `SaveDesign`) returns OK and
-  rewrites the file but does **not** persist property edits. Capture's own menu command does:
-  `python bridge/capture_bridge.py eval 'Menu "File::Save"'` (returns `1`). A human File → Save
-  also works. [V] (`docs/capture_api_notes.md` §5)
+- **Persist, then prove it.** `::capBridge::saveDesign` (DBO `SaveDesign`), Capture's Tcl
+  `Menu "File::Save"` over the bridge, and Ctrl+S all returned success and rewrote the file
+  while leaving a property edit **off** the disk in a controlled test. What persisted it: a
+  GUI File → Save in Capture while the project tree showed the design modified (`*`), or the
+  documented File → Close → Save and reopen. Treat every save as unproven until the disk
+  check below agrees. [V] (`docs/capture_api_notes.md` §5)
 - **Prove it from disk without a reopen:** copy the saved `.DSN` aside and netlist the copy
   headless (stage 5 command); `pstchip.dat` then shows what a reopen would show. [V]
 - Changing `Value` is not cosmetic: it feeds the board's device type, so it is a real ECO. [B]
@@ -590,8 +592,10 @@ Not a gate. Two uses:
   help. [F]
 - In-session reads are cached; only close-and-reopen (or a headless netlist of a copy of the
   saved file) tells the truth. [F, V]
-- `::capBridge::saveDesign` does not persist property edits; `eval 'Menu "File::Save"'` does.
-  Capture's Tcl `Menu "<menu>::<item>"` runs any menu command from the bridge. [V]
+- Neither `::capBridge::saveDesign` nor `eval 'Menu "File::Save"'` reliably persists property
+  edits (both failed a controlled test); a GUI File → Save with the design shown modified (`*`)
+  did. Capture's Tcl `Menu "<menu>::<item>"` does run menu commands from the bridge, but "it
+  ran" is not "it saved". [V]
 - Two part-number properties, two spellings; write and assert both. [F]
 - A `catch` with a plausible default turns API misuse into confident wrong data (`?` as a
   refdes). Prefer defaults that cannot be mistaken for real values. [F]
@@ -631,6 +635,29 @@ Not a gate. Two uses:
   (`bridge/allegro/winlayout.py save|restore`). [F]
 - 3D Canvas has no camera API and its OBJ export drops STEP colours. [F]
 
+**Building or correcting a footprint over the bridge** [V]
+
+- Copy an existing `.dra` to the new name and `axlOpenDesign(?design <path> ?mode "wf")` it in
+  the running editor (not `axlOpenDesignForBatch`, which has crashed on `.dra`). A drawing from
+  an older release raises an upgrade confirm that blocks the bridge until answered; opening a
+  board from a sub-folder raises "Capture project … not found, select another?", answer No.
+- Check the drawing's units first (`axlDBGetDesignUnits()`); vendor drawings are often mm.
+- Clear it: select-all only finds visible objects, and `design->pins` keeps deleted pins until
+  `axlDBTransactionCommit(axlDBTransactionStart())`. Rebuild with `axlDBCreatePadStack`,
+  `axlDBCreatePin`, `axlDBCreateLine`, `axlDBCreateRectangle` (place bound), `axlDBCreateText`.
+- Padstacks built in a symbol drawing only have the drawing's layers (TOP/BOTTOM): no inner
+  pads. Acceptable for through-hole; check plane clearance on the board afterwards.
+- `axlSaveDesign` and `axlCompileSymbol` write to the editor's **working directory**, not the
+  library folder the `.dra` came from; move the files, or a stale copy may shadow them.
+- Swap the footprint on the board by changing `PCB Footprint` in the schematic and running the
+  netlist ECO (stage 6); the new symbol lands at the old origin and rotation. Design the
+  footprint's origin so the re-route is minimal.
+- Re-routing: after deleting a cline segment the rest of that cline can go with it, or survive
+  as **netless** copper invisible to per-net queries. Re-list after every delete, and finish
+  with the dangle check's netless sweep.
+- Changed pad sizes can break spacing rules the old pads met (a mains-to-mounting-hole rule was
+  hit by a square pad's corner). An octagon is flat on the diagonals and still marks pin 1.
+
 **Batch tools**
 
 - They refuse a board Allegro holds open: always a copy. [F]
@@ -654,8 +681,11 @@ Not a gate. Two uses:
 
 **Things I could not settle from the files**
 
-- ~~Q1. Capture property persistence.~~ **Resolved in review [V]:** `saveDesign` does not
-  persist property edits (disk netlist still old); `Menu "File::Save"` over the bridge does.
+- **Q1. Capture property persistence — partly answered [V].** `saveDesign`, `Menu "File::Save"`
+  over the bridge and Ctrl+S each failed to persist a property edit in a controlled test; a GUI
+  File → Save with the design flagged modified (`*`) succeeded. Still open: what sets the
+  modified flag after a bridge write, so a scripted save can be made reliable. Until then the
+  headless disk check (stage 3) is the gate.
 - ~~Q2. Headless netlisting.~~ **Resolved in review [V]:** `pstswp -pst … -l 255` works
   standalone and matched the GUI netlist byte for byte; netrev additionally needs
   `pstcmdb.dat`. The "cannot run standalone" note is superseded. Stage 5 and the stage 9
