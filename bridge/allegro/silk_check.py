@@ -155,7 +155,11 @@ def silk_text(br: AllegroBridge, keep: bool) -> list[tuple]:
     """
     cls_test = " || ".join(
         f'rexMatchp("^{c}/" tt->layer)' for c in SILK_KEEP_CLASSES)
-    want = cls_test if keep else f"!({cls_test})"
+    # Parenthesised: it is ANDed with the SILKSCREEN test below, and && binds
+    # tighter than ||. Unbracketed, every PACKAGE/BOARD GEOMETRY text on ANY
+    # layer (assembly included) counted as silkscreen, which reported an
+    # assembly-layer pin-1 '*' as overlapping a silkscreen polarity mark.
+    want = f"({cls_test})" if keep else f"!({cls_test})"
     # Symbol-attached text AND design-level text. The design is passed to
     # axlDBGetAttachedText the same way a symbol is; text created with
     # o_attach = nil hangs off the design and appears nowhere in ->symbols.
