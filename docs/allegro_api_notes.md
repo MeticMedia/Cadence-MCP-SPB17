@@ -420,6 +420,41 @@ Notes on each:
 - **`nBranches` should equal 1 on a fully routed net.** `unconnected 0` with
   `nBranches 2` means a piece of copper with no pin on it.
 
+### ⛔ Every check above compares the design with itself
+
+DRC, netlist compare, pad/mask audit, dangle check: all pass on a board whose
+connector symbol numbers its pins differently from the manufacturer (signal and
+return swapped), whose footprint is drawn at the wrong lead pitch, or whose
+plated hole is smaller than the lead. A self-consistent error is invisible to
+self-consistency checks. The only reference that catches it is the datasheet.
+
+`bridge/allegro/pin_check.py RULES.json [board.brd] [--drill file.drl]` checks
+the board against datasheet facts written down once per project: pin FUNCTION
+→ expected net, pin-pair distances (pitch, row spacing) and the drilled hole
+at each pin (from the Excellon the fab will use) against the datasheet's
+recommended hole / lead diagonal. It also reports parts on a ruled footprint
+with no entry of their own. Headless (extracta), so a fab build script can call
+it and fail on it. On its first run it caught two through-hole footprints that
+had passed every other check since the board's first revision.
+
+### Batch-tool notes (netrev / extracta / pstswp)
+
+- **netrev on a Constraint-Manager-enabled design needs `pstcmdb.dat`** in the
+  netlist directory, or it stops with `SPMHNI-342` and leaves the board
+  untouched. `pstswp` does not write it; the GUI Create Netlist does, and
+  packs it with the other pst files into `pstdedb.cdsz` (a plain zip) — extract
+  it from there when netlisting headless. `netrev -i <netlist dir> <copy>.brd`
+  with stdin from `/dev/null`; never `netrev -h` (waits on a prompt).
+- **extracta needs an absolute board path** when its working directory is
+  elsewhere (e.g. a temp dir). Given a path it cannot open it does not fail —
+  it waits on the console forever. Resolve the path and pass
+  `stdin=DEVNULL` + a timeout from Python.
+- **After an ECO, diff the board, not the log.** extracta `COMPONENT_PIN`
+  (refdes, pin, net, x, y, footprint) and `COMPONENT` (device, part number,
+  value, placement) before vs after, plus an order-insensitive Gerber compare
+  (sets of flashes/draws per film): a property-only ECO must change those
+  properties and nothing else.
+
 ### ⛔ Verifying fab output: count features per layer, not layers
 
 An IPC-2581 export was declared good three separate times — components, BOM

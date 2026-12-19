@@ -144,6 +144,45 @@ exactly what makes this failure look like a success.
 3. reopen, then read back to confirm
 ```
 
+### ✅ Update (Dec 2026): Capture's own menu command persists, and a disk check
+
+Capture's Tcl `Menu` command runs the real GUI handler, which writes the index
+that `SaveDesign` skips. Over the bridge:
+
+```
+python bridge/capture_bridge.py eval 'Menu "File::Save"'      # returns 1
+```
+
+Verified once (15 parts, both part-number spellings): `saveDesign` → disk still
+old; `Menu "File::Save"` → disk new. No GUI interaction and no close/reopen
+needed. Cadence's own scripts use the same command (`Menu "File::Save"`
+appears in `tools/capture/tclscripts`).
+
+**Verify from the file, not from memory, without a reopen:** copy the `.DSN`
+aside and netlist the COPY headless. `pstswp` reads the file on disk, so what
+it emits is what a reopen would show:
+
+```
+pstswp.exe -pst -d <copy.dsn> -n <out dir> -c <CDS>\tools\capture\allegro.cfg ^
+           -v 3 -l 255 -s "" -j "PCB Footprint" -hpath "HPathForCollision"
+grep PART_NUMBER <out dir>\pstchip.dat
+```
+
+`-l` is the maximum part-name (DEVICE_TYPE) length: `-l 31` truncates names and
+appends `_1` on collisions; `-l 255` reproduced the GUI's Create Netlist
+`pstxnet.dat` byte for byte. This is also a headless netlist for netrev — see
+`allegro_api_notes.md` for the Constraint Manager files netrev additionally
+wants.
+
+Revised procedure:
+
+```
+1. write the property over the bridge   (every spelling, §6)
+2. capture_bridge.py eval 'Menu "File::Save"'
+3. copy the .DSN, pstswp the copy, check PART_NUMBER / values in pstchip.dat
+4. bomAudit for the in-memory view (should already agree)
+```
+
 ## 6. Two spellings of the same property
 
 Capture carries both `PART_NUMBER` and `Part Number`, and different consumers
