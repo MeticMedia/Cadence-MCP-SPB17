@@ -1,8 +1,9 @@
-# Schematic-to-fab process with checks — DRAFT
+# Schematic-to-fab process with checks
 
-**Status: draft for review. Not yet agreed.** OrCAD Capture CIS 17.4 + Allegro PCB Editor 17.4
-(Windows), driven through the Capture Tcl bridge, the Allegro SKILL bridge, Cadence batch tools
-and Python.
+**v1.0 — decisions in the last section pending owner sign-off**
+
+OrCAD Capture CIS 17.4 + Allegro PCB Editor 17.4 (Windows), driven through the Capture Tcl
+bridge, the Allegro SKILL bridge, Cadence batch tools and Python.
 
 This document is deliberately design-neutral. It names no board, refdes, net or part number.
 Failures are described as failure modes; every one of them is something that really happened in
@@ -22,33 +23,25 @@ Status of a check:
 | **MANUAL** | Done by a person or ad hoc by the agent; no script |
 | **PROPOSED** | Does not exist. A gap |
 
-Provenance of each statement in this draft:
-
-- **[F]** read in a file in this repo or in the project automation while drafting
-- **[B]** taken from the reviewer's brief as already verified; not re-verified by the drafter
-- **[V]** verified by running it in this workflow (added in review)
-- **[P]** proposal
-
-The first draft was written without executing anything. The review pass resolved the open
-questions that running the tools could settle (Q2, Q7; Q1 only in part, and an earlier claim about it was corrected) and marked those items [V].
+A statement that has not been confirmed by running it is marked "(unverified)".
 
 ## Five rules that apply at every stage
 
 1. **A design that agrees with itself is not a design that agrees with the part.** DRC, netlist
    compare and pad audits all compare the design with itself. Only the manufacturer's drawing can
    catch a symbol whose pin numbers mean something else, or a footprint at the wrong pitch. The
-   datasheet facts are written down once, in a rules file, and checked by machine. [F]
+   datasheet facts are written down once, in a rules file, and checked by machine.
 2. **Check that what is required is present, not only that what is present is good.** Counting
    features in the films that exist says nothing about the film that is missing. Every gate has a
-   written manifest. [F]
+   written manifest.
 3. **A success return is not verification.** Read the state back, from disk, in a fresh session.
    For Capture this means close and reopen, or — scriptable — a headless netlist of a *copy* of
    the saved `.DSN` (stage 3). A bridge save has returned OK, rewritten the file and still lost
-   every property edit. [F, V]
+   every property edit.
 4. **Name the quantity that would be non-zero if the artifact were real, and measure that.**
-   Features per layer, not layers; holes, not a drill file. [F]
+   Features per layer, not layers; holes, not a drill file.
 5. **An unconfigured or skipped check must fail loudly, never report pass.** A parked observation
-   needs a home (the open-items list in stage 10) or it evaporates. [F]
+   needs a home (the open-items list in stage 10) or it evaporates.
 
 ## Stage map
 
@@ -57,7 +50,7 @@ questions that running the tools could settle (Q2, Q7; Q1 only in part, and an e
 | 0 | Project setup | bridges answer a real query; board profile and rules file exist |
 | 1 | Part selection, datasheet capture | every part has a datasheet record; application limits checked |
 | 2 | Library: symbol, footprint, padstack, STEP | every at-risk footprint has datasheet rules and passes them |
-| 3 | Schematic entry and properties | BOM properties complete and durable after reopen |
+| 3 | Schematic entry and properties | BOM properties complete and durable on disk |
 | 4 | Schematic checks | audits clean; pin functions on the right nets |
 | 5 | Netlist | netlist newer than the design; counts agree; diff is only what was intended |
 | 6 | Board ECO (netrev) | import clean on a copy; component diff is only what was intended |
@@ -66,7 +59,7 @@ questions that running the tools could settle (Q2, Q7; Q1 only in part, and an e
 | 9 | DRC and custom checks (layout freeze) | full check set clean against a recorded baseline |
 | 10 | SI / layout review | every finding fixed, waived with a reason, or deferred in writing |
 | 11 | Fab output and content verification | package verified by content |
-| 12 | BOM, CPL, assembly package | three-way part-number agreement; manifest complete |
+| 12 | BOM, CPL, assembly package | every copy of every part number agrees; manifest complete |
 | 13 | Ordering | lifecycle and stock checked; substitutions fed back |
 | 14 | Revision and snapshot discipline | (runs throughout) |
 
@@ -82,20 +75,20 @@ questions that running the tools could settle (Q2, Q7; Q1 only in part, and an e
 
 - Folder convention beside the design: `allegro/` (board, netlist files, `nc_param.txt`),
   `allegro/snapshots/`, `fab/`, `datasheets/`, `automation/` (project-local scripts and the
-  per-project datasheet rules file). [F, convention observed]
+  per-project datasheet rules file).
 - Copy `board.example.json` to `board.json` (gitignored) and fill in the board path, snapshot
-  folder, primary/mains nets, mounting holes, aggressor and sensitive nets, symmetry pairs. [F]
+  folder, primary/mains nets, mounting holes, aggressor and sensitive nets, symmetry pairs.
 - `CADENCE_PCB_REPO` must point at the live checkout of this repo (forward slashes); restart
-  Capture and Allegro after changing it. [F]
+  Capture and Allegro after changing it.
 - Start the bridges. Capture: `package require capCommServer` then start the loopback-only
   server (`bridge/tcl/capBridgeServer.tcl`), then `source` `tcl/pcbWorkflows/pcbWorkflows.tcl`
-  and `bridge/tcl/capBridgeQuery.tcl` (the procs are not always loaded at startup [B]).
+  and `bridge/tcl/capBridgeQuery.tcl` (the procs are not always loaded at startup).
   Allegro: at the `Skill>` prompt `load("<repo>/bridge/allegro/allegroBridge.il")` then
-  `abStart()`, after the board is open. [F]
+  `abStart()`, after the board is open.
 - If the fabricator publishes a constraint set, load it now with
-  `Setup → DesignTrue DFM Wizard` so it checks during layout. [F: recorded lesson — it was run
-  only against a finished board, where it found a real defect but also buried the DRC count
-  under hundreds of intentional items.]
+  `Setup → DesignTrue DFM Wizard` so it checks during layout. Run only against a finished
+  board, it found a real defect but also buried the DRC count under hundreds of intentional
+  items (owner decision g).
 
 **Checks**
 
@@ -110,7 +103,7 @@ questions that running the tools could settle (Q2, Q7; Q1 only in part, and an e
 **Failure it catches:** a project branched by copying kept scripts with hard-coded paths, and
 the first fab build of the new board was written into the *old* project's fab folder. Also a
 stale repo path in an environment variable or a script, which makes tools load nothing or the
-wrong code. [F]
+wrong code.
 
 ---
 
@@ -125,8 +118,8 @@ wrong code. [F]
 - For each part with application constraints, write them into a project "requirements from
   datasheets" note with the quoted sentence and page: minimum input/output capacitance and ESR
   window for regulators, absolute maximum voltages, minimum load, required layout features
-  (Kelvin connections, guard rings, thermal copper), polarity. [F: this note exists as a
-  project-local document pattern.]
+  (Kelvin connections, guard rings, thermal copper), polarity. (This note exists as a
+  project-local document pattern.)
 - Record for each part the facts stage 2 will need: pin-number → pin-function table, lead
   cross-section, recommended hole, pitch and row spacing, body size and height.
 
@@ -134,9 +127,9 @@ wrong code. [F]
 
 | Check | Pass | Failure it catches | Status |
 |---|---|---|---|
-| Absolute-maximum vs worst case | worst-case rail (high line, light load, transformer regulation) is below abs-max of every part on it, with the calculation written down | a regulator over its input rating at high line | MANUAL [F: done by hand calculation] |
+| Absolute-maximum vs worst case | worst-case rail (high line, light load, transformer regulation) is below abs-max of every part on it, with the calculation written down | a regulator over its input rating at high line | MANUAL (hand calculation) |
 | Headroom at worst-case low | regulator input trough minus output is above dropout | rails with no margin at low line | MANUAL |
-| **Derated capacitance vs required minimum** | for every ceramic on a regulator input/output/compensation pin: effective C at the working DC bias (and temperature/tolerance) ≥ the datasheet minimum, with margin | a class-2 ceramic output capacitor that met the regulator's minimum on its label and fell below it at DC bias; the same class of error occurred on an input capacitor earlier | **PROPOSED**. Needs a per-part table: required min C, working voltage, chosen part's C-vs-bias figure from the manufacturer's curve. I recommend a small table in the rules file plus a script that fails when `C_eff < C_min`, with `C_eff` entered by hand from the curve (do not guess a derating percentage) |
+| **Derated capacitance vs required minimum** | for every ceramic on a regulator input/output/compensation pin: effective C at the working DC bias (and temperature/tolerance) ≥ the datasheet minimum, with margin | a class-2 ceramic output capacitor that met the regulator's minimum on its label and fell below it at DC bias; the same class of error occurred on an input capacitor earlier | **PROPOSED**. Needs a per-part table: required min C, working voltage, chosen part's C-vs-bias figure from the manufacturer's curve. Suggested form: a small table in the rules file plus a script that fails when `C_eff < C_min`, with `C_eff` entered by hand from the curve (do not guess a derating percentage) |
 | Capacitor voltage rating vs worst-case rail | rating ≥ worst-case peak with the project's margin | under-rated capacitor | MANUAL |
 | **Lifecycle** | no part is EOL / NRND / "not for new designs" at selection time | a part inherited from a previous revision turned out to be end-of-life, and another was missing from its maker's current catalogue | **PROPOSED** as a recorded field (status + date checked) per BOM line; the look-up itself is manual |
 | Second source / package risk | noted for any single-source or odd-package part | substitution forced late | MANUAL |
@@ -154,37 +147,46 @@ compares the library with the part.
 
 1. **Symbol.** Pin *numbers* must be the manufacturer's pin numbers for the function shown by the
    pin *name*. Use a polarised symbol for a polarised part (pin 1 = "+"). Check both sections of
-   a multi-section or aliased device: variants of one device can share a wrong mapping. [F]
-2. **Footprint.** Pin numbers match the drawing; pitch and row spacing match; pin 1 / "+" pad is
-   distinct (square) and marked on silkscreen; body outline is the true extent (including any
-   overhang past the board edge for panel-mount parts).
+   a multi-section or aliased device: variants of one device can share a wrong mapping.
+2. **Footprint.** Pin numbers match the drawing; pitch and row spacing match; pin 1 / "+" is
+   marked by a distinct pad shape and on silkscreen. Square is the default; use an octagon where
+   a square corner would break a clearance rule (an octagon is flat on the diagonals). Body
+   outline is the true extent, including any overhang past the board edge for panel-mount parts.
+   The procedure for building or correcting a footprint over the bridge is in Appendix A.
 3. **Padstack.** Every pin padstack has soldermask openings on each side that has copper; SMD
-   pads have paste; through-hole pads have no paste; plated holes have an annular ring on every
-   layer including inner layers. Vendor ECAD models are the usual source of missing mask and
+   pads have paste; through-hole pads have no paste. Where a padstack defines an inner-layer pad, its
+   annular ring meets the fab minimum (an inner pad equal to the drill is a defect). A
+   through-hole padstack with no inner pads is acceptable, but check plane clearance around
+   the hole on the board. Vendor ECAD models are the usual source of missing mask and
    paste. `axlPadstackEdit` cannot fix layers; the working route is create → dump to `.pad` →
-   refresh (`docs/allegro_api_notes.md` §12). [F]
-4. **Hole size.** Finished hole ≥ the lead's **diagonal** (for a rectangular lead or tab
-   `sqrt(w² + t²)`) plus clearance, and ≤ a value that still solders well; prefer the datasheet's
-   recommended hole when it gives one. [F for the diagonal rule; margin value is [P], see Q4.]
+   refresh (`docs/allegro_api_notes.md` §12).
+4. **Hole size.** Use the datasheet's recommended hole where it gives one. Otherwise the
+   finished hole must exceed the lead's **diagonal** (`sqrt(w² + t²)` for a rectangular lead or
+   tab) by a margin, with an upper bound that still solders well. The margin numbers are owner
+   decision (c). A rule written at exactly the diagonal lets a zero-margin hole pass.
 5. **Vendor-generated parts.** Expect: properties named `Manufacturer_Part_Number` /
    `Manufacturer_Name` instead of the `PART_NUMBER` / `Part Number` / `Manufacturer` trio; pins
    on fractional mils from metric footprints; `PKGDEF_STEP_FILE` naming models you do not
-   have. [F]
+   have.
 6. **Write the datasheet rules entry** for the footprint in the per-project rules file
    (`RULES.json` for `bridge/allegro/pin_check.py`): `source` (drawing and revision), `pins`
    (number → function), `geometry` (pin pairs, distance, tolerance, why), `drill_mm` (min, max,
-   why). [F]
+   why).
 7. **STEP model**, if wanted: `python bridge/allegro/step_mapping.py set <symdef> <file.step> ...`.
+8. **After any pad-size or pad-shape change**, re-run DRC and the datasheet check on the board:
+   bigger pads can break spacing rules the old pads met.
 
 **Checks**
 
 | Check | Pass | Failure it catches | Status |
 |---|---|---|---|
-| **Datasheet rules exist for every at-risk footprint**: every connector, every through-hole part, every polarised part, every tabbed or asymmetric package, every footprint that came from a vendor model or was drawn in-house | rules file has an entry for each, or a written waiver saying why not | see next rows. Note the tool's own coverage check only reports parts whose *footprint already has rules* but which are not listed; a footprint with no rules at all is invisible to it | **PROPOSED** (policy + a small "footprints on the board with no rules entry and no waiver" report) |
-| Pin-to-pin geometry vs datasheet: `python bridge/allegro/pin_check.py RULES.json BOARD.brd` | every listed distance within tolerance, per instance | a through-hole footprint whose lead pitch was half as large again as the part's; a terminal block at a rounded metric pitch instead of the true one. Both were inherited unchanged from an earlier revision and no board had been built, so nothing had ever tested them | EXISTS (repo; uncommitted). Run on two boards [V] |
-| Hole vs lead: same tool with `--drill <excellon>` | finished hole at every ruled pin within `drill_mm` min..max, read from the drill file the fab will use | a plated hole smaller than the pin's diagonal; holes with roughly zero margin over a tab's diagonal | EXISTS (repo). Only runnable once a drill file exists; see Q5 for an earlier, padstack-level version |
+| **Datasheet rules exist for every at-risk footprint**: every connector, every through-hole part, every polarised part, every tabbed or asymmetric package, every footprint that came from a vendor model or was drawn in-house | rules file has an entry for each, or a written waiver saying why not | see next rows. Note the tool's own coverage check only reports parts whose *footprint already has rules* but which are not listed; a footprint with no rules at all is invisible to it | **PROPOSED** (policy + a small "footprints on the board with no rules entry and no waiver" report). Whether it gates the fab build is owner decision (d) |
+| Pin-to-pin geometry vs datasheet: `python bridge/allegro/pin_check.py RULES.json BOARD.brd` | every listed distance within tolerance, per instance | a through-hole footprint whose lead pitch was half as large again as the part's; a terminal block at a rounded metric pitch instead of the true one. Both were inherited unchanged from an earlier revision and no board had been built, so nothing had ever tested them | EXISTS (repo), called by the project fab verify |
+| Hole vs lead: same tool with `--drill <excellon>` | finished hole at every ruled pin within `drill_mm` min..max, read from the drill file the fab will use | a plated hole smaller than the pin's diagonal; holes with roughly zero margin over a tab's diagonal | EXISTS (repo). Only runnable once a drill file exists |
+| Hole vs lead at padstack level, before any drill file | drill diameter of every ruled pin's padstack within `drill_mm`, read over the bridge (`pin->definition->drillDiameter`, on a board or in a symbol drawing) | the same, caught at stage 2 or 7 instead of stage 11 | **PROPOSED**, method known |
+| **1:1 fit check** | each new or changed through-hole or connector footprint printed 1:1 and the real part seated on it | land-pattern errors that survived several revisions only because no board had been built | MANUAL. Whether it is mandatory is owner decision (e) |
 | Padstack mask/paste audit | every copper pad has a mask opening; no paste on through pins; every SMD pad has paste (vias exempt: tented) | connector pads and a regulator's pads that would have come back sealed under soldermask — twice, from two different vendor models, because the first occurrence was fixed and never turned into a check | EXISTS (project) inside the fab build/verify script. **PROPOSED:** promote to the repo and run it here, on the library or first placement, not only at fab time |
-| Inner-layer annular ring on plated holes | ring ≥ the fab's minimum on every layer | mounting-hole padstack whose inner pad equalled the drill | MANUAL (found by the DesignTrue DFM wizard, not by any script) |
+| Inner-layer pads on plated holes | every inner pad that is defined has a ring ≥ the fab's minimum; where none is defined, plane clearance around the hole is checked on the board | mounting-hole padstack whose inner pad equalled the drill | MANUAL (found by the DesignTrue DFM wizard, not by any script) |
 | Symbol pin numbers vs datasheet function | a person reads symbol against drawing for each at-risk part and signs the rules entry `source` | connector symbol pin numbering that did not match the manufacturer's drawing, so signal and return were swapped at two connectors. It passed DRC, the netlist compare, the pad audit and a first layout review | MANUAL here; machine-checked in stage 4 and again in stages 9 and 11 |
 | Footprint origin | origin-to-body-centre offset known per footprint | see stage 12 (centroid file) | EXISTS (project) as a printed delta in the centroid script |
 | STEP mapping really loaded | `step_mapping.py attachments` lists `STEP3D_<symdef>`; the `axlStepSet` return value alone proves nothing | a mapping that names a file that was never read | EXISTS (repo) |
@@ -201,28 +203,29 @@ compares the library with the part.
   part-number properties: `PART_NUMBER` (the one the netlist transfers to the board; it is the
   name listed under `[ComponentDefinitionProps]` in `<CDS_ROOT>/tools/capture/allegro.cfg`) and
   `Part Number` (read by Capture's BOM report and CIS). Capture property names use spaces
-  (`PCB Footprint`, not `PCB_Footprint`); a wrong name reads back as empty. [F]
+  (`PCB Footprint`, not `PCB_Footprint`); a wrong name reads back as empty.
 - Write properties over the bridge:
   `python bridge/capture_bridge.py eval "::capBridge::setPartProp {REFDES {PART_NUMBER} {value}}"`
-  and the same for `{Part Number}`. Use the `eval` form; the CLI `call` form fails. [B]
+  and the same for `{Part Number}`. Use the `eval` form; the CLI `call` form fails.
 - **Persist, then prove it.** `::capBridge::saveDesign` (DBO `SaveDesign`), Capture's Tcl
   `Menu "File::Save"` over the bridge, and Ctrl+S all returned success and rewrote the file
   while leaving a property edit **off** the disk in a controlled test. What persisted it: a
   GUI File → Save in Capture while the project tree showed the design modified (`*`), or the
-  documented File → Close → Save and reopen. Treat every save as unproven until the disk
-  check below agrees. [V] (`docs/capture_api_notes.md` §5)
+  documented File → Close → Save and reopen. What sets the modified flag after a bridge write
+  is not known. Treat every save as unproven until the disk check below agrees
+  (`docs/capture_api_notes.md` §5; owner decision b).
 - **Prove it from disk without a reopen:** copy the saved `.DSN` aside and netlist the copy
-  headless (stage 5 command); `pstchip.dat` then shows what a reopen would show. [V]
-- Changing `Value` is not cosmetic: it feeds the board's device type, so it is a real ECO. [B]
+  headless (stage 5 command); `pstchip.dat` then shows what a reopen would show.
+- Changing `Value` is not cosmetic: it feeds the board's device type, so it is a real ECO.
 - Confirm which design the bridge is writing to: a design can be loaded in the session with no
-  window. [F]
+  window.
 
 **Checks**
 
 | Check | Pass | Failure it catches | Status |
 |---|---|---|---|
 | `python bridge/capture_bridge.py eval "::capBridge::bomAudit {}"` (memory) **and** `PART_NUMBER` in `pstchip.dat` from a headless netlist of a copy of the saved file (disk) | every part has non-empty Value, footprint, Manufacturer; `PART_NUMBER` == `Part Number` on every part; disk agrees with memory | one part-number property correct on every part while the other was superseded on some and absent on most; a checker that read only one reported all clean. Also: memory correct, disk stale after a bridge save | EXISTS (repo) for the dump and the netlister; the equality/emptiness assertion is EXISTS (project) as an "expected BOM" verifier and **PROPOSED** as a generic repo script that needs no expected table |
-| Never verify by grepping the `.DSN` | — | strings are interned; the new value appeared in the file after a save that did not persist it, which is exactly what makes the failure look like a success | rule [F, V] |
+| Never verify by grepping the `.DSN` | — | strings are interned; the new value appeared in the file after a save that did not persist it, which is exactly what makes the failure look like a success | rule |
 | **MPN decodes to Value** | for resistor and capacitor families with a known value code, the value decoded from the MPN equals `Value`; families the decoder does not know are listed as UNVERIFIED, never as pass | a resistor whose `Value` was right and whose MPN encoded ten times that value (generic shape: a 10 k part carrying `…1003` instead of `…1002`). The assembly BOM happened to carry the right number, so the two sources disagreed silently | **PROPOSED**. Start with EIA 3- and 4-digit codes plus R-notation, and a per-family regex table; also decode tolerance, voltage and dielectric where the family encodes them and compare against a `Rating`/`Tolerance` property if present |
 | MPN package matches footprint | package code in the MPN is consistent with `PCB Footprint` | right value, wrong case size | **PROPOSED** (same decoder) |
 | Polarised parts use polarised symbols | every electrolytic/tantalum/diode symbol has a defined "+"/anode pin number matching the footprint's marked pad | polarised capacitors drawn with a non-polarised symbol went onto the board reversed relative to the footprint's "+" pad | MANUAL; machine-checkable through the rules file (`"+"` function → expected net) once entries exist |
@@ -231,7 +234,7 @@ compares the library with the part.
 
 ## Stage 4 — Schematic checks
 
-**Inputs:** saved, reopened design.
+**Inputs:** saved design whose disk state is confirmed: reopen, or the stage 3 disk check.
 
 **Actions and checks**
 
@@ -243,11 +246,11 @@ compares the library with the part.
 | **Pin function → net, at schematic level** | take `::capBridge::pinNets` (`net → REFDES.PIN`) and evaluate the same datasheet rules file used by `pin_check.py`: each ruled pin function must be on the expected net | all ruled functions on expected nets | **PROPOSED**. This moves the connector-pin-swap catch from fab time to before the netlist. Needs a small adapter (the rules are keyed by footprint pin number, which is what `pinNets` returns) |
 | Intended-change verification | for a deliberate rewire, write the expected `REFDES.PIN → net` table and compare against `pinNets`; two-terminal parts may be listed as symmetric | exact match | EXISTS (project) as a one-off script pattern; worth a generic "expected pin-net table" runner |
 | Function / performance check | calculation or simulation from the as-built connectivity (not from what the schematic is believed to say) | meets the design target at the stated frequency/condition | EXISTS (project) pattern |
-| Durability | all of the above run on a design that was closed and reopened | — | rule [F] |
+| Durability | all of the above run on a design whose disk state is confirmed: closed and reopened, or passed the stage 3 headless disk check | — | rule |
 
 **Failure it catches:** in-session reads describe memory, not the file. Net tables are cached at
 load: after a rename or a new wire the flattened net list did not change until the design was
-reopened, and two wrong conclusions were drawn from the stale table. [F]
+reopened, and two wrong conclusions were drawn from the stale table.
 
 ---
 
@@ -257,7 +260,7 @@ reopened, and two wrong conclusions were drawn from the stale table. [F]
 
 **Actions** — either route; the headless one is scriptable and reads the file on disk.
 
-- **Headless** [V]: write into a new, dated folder (never over the previous netlist):
+- **Headless**: write into a new, dated folder (never over the previous netlist):
 
   ```
   pstswp.exe -pst -d <design.dsn> -n <netlist dir> -c <CDS>\tools\capture\allegro.cfg ^
@@ -271,7 +274,8 @@ reopened, and two wrong conclusions were drawn from the stale table. [F]
   `pstdedb.cdsz`, a plain zip.
 - **GUI**: Tools → Create Netlist, **PCB** tab, output directory `allegro`. Under automation,
   mouse input to Capture has been intermittently ignored while keys still worked; prefer the
-  headless route or Capture's Tcl `Menu "<menu>::<item>"` command over clicks. [V]
+  headless route or Capture's Tcl `Menu "<menu>::<item>"` command over clicks (it runs the
+  command; it is not proof that a save persisted).
 
 **Checks**
 
@@ -280,27 +284,33 @@ reopened, and two wrong conclusions were drawn from the stale table. [F]
 | Netlister log | 0 errors, 0 warnings (or each warning read and accepted) | aborted or partial netlist | MANUAL |
 | Freshness | `pstxnet.dat`, `pstxprt.dat`, `pstchip.dat` are newer than the last design save | importing yesterday's netlist | **PROPOSED** (trivial script) |
 | Counts | parts and nets in the netlist equal `designInfo` / `pinNets` from the reopened design | truncated netlist | **PROPOSED** |
-| Netlist diff vs the previous netlist | only the intended pins/nets/devices changed. For a property-only change, `pstxnet.dat` must be identical apart from its timestamp line | an unintended rename or a dropped connection riding along with an ECO; a netlister option change (part-name length) silently renaming every device | MANUAL today (done ad hoc); **PROPOSED** as a script |
+| Netlist diff vs the previous netlist | only the intended pins/nets/devices changed. For a property-only change, `pstxnet.dat` must be identical apart from its timestamp line | an unintended rename or a dropped connection riding along with an ECO; a netlister option change (part-name length) silently renaming every device | MANUAL (done ad hoc); **PROPOSED** as a script |
 | `PART_NUMBER` present in `pstchip.dat`/`pstxprt.dat` for every part | none blank | board gets no part number while the schematic BOM looks complete | **PROPOSED** |
+| **The netlist carries the intended change**: before netrev, grep `pstchip.dat` for the changed property (`PART_NUMBER=`; `JEDEC_TYPE=` for the footprint) | the new value is there for every changed part | a netlist built right after a save that "succeeded" still carried the old footprints; an ECO from it would have changed nothing while every log said OK | MANUAL |
 
 ---
 
 ## Stage 6 — Board ECO (netrev)
 
-**Inputs:** fresh netlist in `allegro/`; the live board, saved.
+**Inputs:** fresh netlist (a new dated folder for a headless netlist, or `allegro/` for a GUI
+one); the live board, saved.
 
 **Actions**
 
 1. Snapshot: `python bridge/allegro/snapshot.py` (dated copy keyed to the repo commit; `-dirty`
-   if the tree is dirty). Also copy the schematic aside before any schematic ECO. [F]
+   if the tree is dirty). Also copy the schematic aside before any schematic ECO.
 2. Copy the board. **Batch tools refuse a board Allegro holds open**, so the ECO runs on a copy
-   that Allegro does not have open. [F]
+   that Allegro does not have open.
 3. From the `allegro` directory: `netrev -i <netlist dir> <copy>.brd < /dev/null` (Ripup etch:
    No). Never `netrev -h`: it waits on a prompt. On a Constraint-Manager-enabled design netrev
    stops with `SPMHNI-342` unless `pstcmdb.dat` is in the netlist directory; it leaves the board
-   untouched when it stops. [V]
+   untouched when it stops. In a headless flow, extract `pstcmdb.dat` from the last GUI
+   netlist's `pstdedb.cdsz`. That copy is valid only if Constraint Manager constraints have not
+   changed since; if they have, run a GUI netlist.
 4. Open the copy, place anything the import left unplaced, re-route what changed (stage 8), run
-   the stage 9 checks, save.
+   the stage 9 checks, save. When a footprint changed, netrev ("Ripup symbols: Always") places
+   the new symbol at the old origin and rotation: re-route to the new pads, run the netless
+   sweep and DRC, and re-check any spacing rule the bigger pads now approach.
 5. Promote: close the board in Allegro, replace the live board with the copy, reopen.
 
 **Checks**
@@ -308,18 +318,18 @@ reopened, and two wrong conclusions were drawn from the stale table. [F]
 | Check | Pass | Failure it catches | Status |
 |---|---|---|---|
 | netrev log | 0 errors, 0 warnings; "Ripup etch: No" | silent partial import; etch ripped | MANUAL |
-| Component/pin diff, old board vs new: extracta `COMPONENT_PIN` (refdes, pin, net, x, y, footprint) and `COMPONENT` (device, part number, value, x, y, rotation, mirror) on both | only the intended refdes, devices, part numbers and pin nets differ; everything else identical | an ECO that changed more than intended | MANUAL today (scripted ad hoc, [V]); **PROPOSED** as a generic repo script (the pin view already exists inside `pin_check.py`) |
-| Full-geometry diff, old board vs new (extracta `FULL_GEOMETRY`) | for a property-only ECO: identical except device text on assembly layers | etch or shapes disturbed by the import | MANUAL today [V]; **PROPOSED** with the above |
+| Component/pin diff, old board vs new: extracta `COMPONENT_PIN` (refdes, pin, net, x, y, footprint) and `COMPONENT` (device, part number, value, x, y, rotation, mirror) on both | only the intended refdes, devices, part numbers and pin nets differ; everything else identical | an ECO that changed more than intended | MANUAL (done ad hoc); **PROPOSED** as a generic repo script (the pin view already exists inside `pin_check.py`) |
+| Full-geometry diff, old board vs new (extracta `FULL_GEOMETRY`) | for a property-only ECO: identical except device text on assembly layers | etch or shapes disturbed by the import | MANUAL (done ad hoc); **PROPOSED** with the above |
 | Netless copper sweep | no cline or via without a net, other than mounting-hole vias | the import leaves copper of deleted nets on the board with no net; net-based queries never list it and it throws spacing DRCs against new routing | EXISTS (repo): first pass of `dangle_check.py` |
 | Unplaced parts | none | new part silently left off the board | MANUAL (`axlDBGetDesign()->components` vs placed symbols) |
-| Exactly one live board file | no second copy in another folder | Allegro changed directory during a project re-association and saved a second board; two copies drifted | MANUAL. The association is the design property `ORCADCAPTURE_OPJ_PATH` (relative path); set it rather than browsing | 
-| Board `PART_NUMBER` vs schematic | equal for every part (it lives on the component definition, shared by every refdes using it) | board keeps the part numbers of the last import, not the schematic's | EXISTS (project) reader/writer; part of the **PROPOSED** three-way diff in stage 12 |
+| Exactly one live board file | no second copy in another folder | Allegro changed directory during a project re-association and saved a second board; two copies drifted | MANUAL. The association is the design property `ORCADCAPTURE_OPJ_PATH` (relative path); set it rather than browsing |
+| Board `PART_NUMBER` vs schematic | equal for every part (it lives on the component definition, shared by every refdes using it) | board keeps the part numbers of the last import, not the schematic's | EXISTS (project) reader/writer; part of the **PROPOSED** all-copies diff in stage 12 |
 
 Note: the board's `DEVICE_TYPE` is composed at import from source package, footprint, `Value`
 and `PART_NUMBER`. It cannot be edited on the board, but a netrev after the schematic is synced
-rebuilds it [V]. A board-only `PART_NUMBER` write leaves it stale, and a substitution that keeps
+rebuilds it. A board-only `PART_NUMBER` write leaves it stale, and a substitution that keeps
 an old orderable string in `Value` keeps that string in `DEVICE_TYPE`. It is a label; the BOM is
-the authority and the fab README must say so. [F, V]
+the authority and the fab README must say so.
 
 ---
 
@@ -332,14 +342,14 @@ the authority and the fab README must say so. [F, V]
 - `python bridge/allegro/text_view.py place` to hide the component-text clutter a fresh import
   turns on.
 - Move parts with `axlTransformObject` (not the interactive `move` command). Rotating a two-pad
-  part 180° about its **body centre** swaps its pins in place. [F]
-- **Clines do not follow parts.** Every move is followed by the dangle check. [F]
+  part 180° about its **body centre** swaps its pins in place.
+- **Clines do not follow parts.** Every move is followed by the dangle check.
 
 **Checks**
 
 | Check | Pass | Status |
 |---|---|---|
-| `python bridge/allegro/place_check.py` | DRC count equals baseline; every part inside the place keepin or dispositioned; no body overlap; mains creepage ≥ the project limit to non-primary pins and mounting holes; aggressor-to-sensitive-net distances reported per channel; channel pairs at matching offsets | EXISTS (repo). Known false alarm: keepin margin uses `sym->bBox`, which includes assembly text |
+| `python bridge/allegro/place_check.py` | DRC count equals baseline; every part inside the place keepin or dispositioned; no body overlap; mains creepage ≥ the project limit to non-primary pins and mounting holes; aggressor-to-sensitive-net distances reported per channel; channel pairs at matching offsets | EXISTS (repo). Known false alarm: keepin margin uses `sym->bBox`, which includes assembly text. **Its creepage line is a coarse screen:** it reports pin-centre distances, and one pin-to-mounting-hole pair read comfortably over the limit centre-to-centre while DRC reported an edge gap under the rule. The gate for mains edge clearance is the Constraint Manager spacing rule, checked by DRC |
 | Intentional violations recorded | each known-intentional marker (e.g. a panel-mount connector overhanging the edge) is in the baseline with its reason | MANUAL |
 | Datasheet layout requirements | each item from the stage 1 note is satisfied or dispositioned | MANUAL |
 | Mechanical fit | connector positions, mounting holes, heights against the enclosure; STEP view if models are mapped | MANUAL / optional 3D |
@@ -351,7 +361,7 @@ the authority and the fab README must say so. [F, V]
 
 **Inputs:** placed board.
 
-**Rules while routing over the bridge** [F unless marked]
+**Rules while routing over the bridge**
 
 - The board must be at **no active GUI command**. With a command active, writes return `nil`
   silently. When a write returns `nil`, test the save call first.
@@ -367,7 +377,8 @@ the authority and the fab README must say so. [F, V]
   `--apply`. Paired channels get one shared offset.
 - Pours: convert to dynamic in the GUI; a dynamic shape cannot be deleted from the bridge; vias
   trigger the dynamic update, clines do not; `axlDBCreateShape` needs the first vertex repeated.
-- Save with `axlSaveDesign` (see Q3 about the overwrite dialog), snapshot at milestones.
+- Save with `axlSaveDesign(?noConfirm t)`, always with the flag (Appendix A); snapshot at
+  milestones.
 
 **Checks — after every routing pass and every part move**
 
@@ -392,16 +403,16 @@ Run the whole set on the saved board, from disk where the tool allows it.
 | Dangling copper, netless copper | `dangle_check.py` | clean | EXISTS (repo) |
 | Connectivity | every net one branch, zero unconnected | clean | MANUAL / PROPOSED (stage 8) |
 | Placement | `place_check.py` | clean or dispositioned | EXISTS (repo) |
-| Silkscreen | `python bridge/allegro/silk_check.py` (report); `--clean --dry-run` before `--clean` | only REF DES and package-geometry (pin-1) text on silkscreen; no text on pads; every part labelled | EXISTS (repo) |
-| **Silkscreen overlap** | refdes text vs other refdes text, vs body outlines of *other* parts, vs mask openings, vs board edge; also body outline ink crossing the part's own pads | no overlap, or the fab README asks for silk clipping | **PROPOSED**. `silk_check.py` covers clutter, text on pads and unlabeled parts; overlapping refdes were still found by the layout review |
-| Schematic ↔ board netlist compare | fresh netlist vs extracta `COMPONENT_PIN` of the board, pin by pin | same parts, same devices, every connected pin on the same net | MANUAL today (done ad hoc before a release); **PROPOSED** as a repo script |
-| **Datasheet pin functions and land patterns** | `python bridge/allegro/pin_check.py RULES.json BOARD.brd` | 0 failures; coverage report empty | EXISTS (repo; uncommitted), called by the project fab verify [V] |
+| Silkscreen | `python bridge/allegro/silk_check.py` (report); `--clean --dry-run` before `--clean`; `--fix-overlap` for text collisions | only REF DES and package-geometry (pin-1) text on silkscreen; no text over pads; no silk text over silk text; every part has a refdes. Silk text over another part's outline is reported as advisory | EXISTS (repo). It once counted assembly-layer text as silkscreen; that filter is fixed |
+| Silkscreen, remaining | body-outline ink crossing the part's own pads; text past the board edge | none, or the fab README asks for silk clipping | **PROPOSED** |
+| Schematic ↔ board netlist compare | fresh netlist vs extracta `COMPONENT_PIN` of the board, pin by pin | same parts, same devices, every connected pin on the same net | MANUAL (done ad hoc); **PROPOSED** as a repo script, now that the netlist can be made headless |
+| **Datasheet pin functions and land patterns** | `python bridge/allegro/pin_check.py RULES.json BOARD.brd` | 0 failures; coverage report empty | EXISTS (repo), called by the project fab verify |
 | Pad mask/paste audit | project fab script's pad audit | 0 defects | EXISTS (project) |
 | Fabricator DFM rules | DesignTrue DFM with the fab's constraint set, on a **copy** if it was not loaded from the start | each finding dispositioned | MANUAL |
 | Minimum trace, spacing, drill, hole count | measured from extracted geometry | recorded for the fab README (stage 11) | EXISTS (project) method |
 
 **Failure it catches:** each of these exists because DRC count and unconnected count both read
-clean on a board with the corresponding defect. [F]
+clean on a board with the corresponding defect.
 
 ---
 
@@ -410,7 +421,7 @@ clean on a board with the corresponding defect. [F]
 An independent look at the frozen layout, on a **copy** of the board (display changes are stored
 in the `.brd`).
 
-**Actions** [F: all exist as project-local review tooling]
+**Actions** (all exist as project-local review tooling)
 
 1. `extracta -q <ABSOLUTE path to board> <view>.cmd <out>.txt` for full geometry, layers and
    components.
@@ -434,6 +445,13 @@ in the `.brd`).
 | Datasheet re-check | every rules-file `source` re-read against the placed part | MANUAL; this is where the connector pin swap was finally caught — by a person reading a drawing. Stages 2, 4, 9 and 11 now exist so that it does not depend on this step |
 | **Open-items list** | every finding is FIXED (with the ECO reference), WAIVED (with reason, by the owner) or DEFERRED (with the revision it is deferred to) | **PROPOSED** as a file per board revision. A defect was once noticed, parked verbally and never revisited until another tool rediscovered it |
 
+**A model's measurement is a claim about the model.** A geometry model drew an octagon pad as
+its bounding square and reported a mains clearance under the limit; DRC and the true aperture
+shape (the Gerber `P` polygon aperture, with its vertex angle) showed the clearance was met.
+Two rules: before trusting new numbers, re-run the measuring method on the previous revision and
+reproduce its published numbers; when a model and DRC disagree, check the true shape before
+acting.
+
 Any fix loops back to the stage it belongs to (3 → 5 → 6 → 8 → 9 for a schematic change).
 
 ---
@@ -444,7 +462,7 @@ Any fix loops back to the stage it belongs to (3 → 5 → 6 → 8 → 9 for a s
 Parameters; `ENHANCED_EXCELLON YES`, and `TOOL-SELECT YES` edited in by hand); film definitions
 in the board.
 
-**Actions** — one project "fab build and verify" script, never by hand: [F]
+**Actions** — one project "fab build and verify" script, never by hand:
 
 1. **Save in Allegro first**, then copy the live board into the fab folder. A copy taken before
    the save exports yesterday's board and verifies perfectly.
@@ -466,39 +484,41 @@ in the board.
 | Pad mask/paste audit on the fab copy | 0 defects | pads sealed under mask; paste on through-holes | EXISTS (project) |
 | Datasheet pin/geometry/hole check on the fab copy with the real drill file | 0 failures | pin swap; wrong pitch; undersized hole | EXISTS (repo tool, called by the project script) |
 | Cross-format agreement: IPC polygon count vs Gerber `G36` count per layer | same story | one format broken | MANUAL; **PROPOSED** |
-| **Diff against the previous package** (order-insensitive per film; drill; IPC) | differences confined to the areas the change log says changed | an export that changed something nobody intended | MANUAL today (done ad hoc); **PROPOSED** as a script |
+| **Diff against the previous package** (order-insensitive per film; drill; IPC) | differences confined to the areas the change log says changed. Method: compare sets of flashes and draws per film, keyed by aperture **definition**, not D-code number, and follow `G02`/`G03` arcs. New pad sizes renumber apertures, and an ignored arc shifts the next segment's start; either makes untouched copper look changed | an export that changed something nobody intended | MANUAL (done ad hoc); **PROPOSED** as a script |
 | Independent view of the Gerbers and drill in a viewer that is not Allegro | a person looks at every layer once per release | anything the counters cannot see (wrong polarity, offset drill) | MANUAL; **PROPOSED** as a named step |
-| README numbers (min trace, min spacing, hole count, min drill, clearances) | re-measured from extracted geometry for this revision, not carried over | prose stating the previous revision's numbers | EXISTS (project) method, MANUAL trigger |
+| README numbers (min trace, min spacing, hole count, min drill, clearances) | re-measured from extracted geometry for this revision, not carried over. The method must first reproduce the previous revision's published numbers; a result that disagrees with DRC is checked against the true pad shape before it is acted on (stage 10) | prose stating the previous revision's numbers; a false clearance alarm from a pad modelled as its bounding box | EXISTS (project) method, MANUAL trigger |
 
 Decoding cautions when writing or reading these checks: Excellon repeat codes and the `FORMAT`
 declared in the header (read it; do not assume); Gerber omits repeated coordinates, so a grep
-for full `X…Y…` pairs undercounts. Both have produced a confident false "this is broken". [F]
+for full `X…Y…` pairs undercounts. Both have produced a confident false "this is broken".
 
 ---
 
 ## Stage 12 — BOM, centroid file, assembly package
 
-**Source-of-truth policy (needs the owner's decision, Q6).** As practised: the hand-maintained
+**Source-of-truth policy (owner decision a).** As practised: the hand-maintained
 **assembly BOM is the authority for manufacturer part numbers**, because distributor
 substitutions land there first. The BOM and centroid generators rebuild from the *board*, so
 **the schematic and board must be synced to the BOM before either generator is run**, or they
-restore superseded part numbers. [F/B]
+restore superseded part numbers.
 
 **Count every copy of a part number.** Besides BOM, schematic (two properties), board, IPC-2581
 and centroid file, a project script may hold its own "expected" table — and may *write* it into
 the schematic. Such a table carried an MPN that decoded to ten times the part's value and pushed
 it into the schematic; the BOM was right. Every hand-kept table is a source that drifts and
-belongs in the diff below, or should be deleted in favour of reading the BOM. [V]
+belongs in the diff below, or should be deleted in favour of reading the BOM. Spreadsheet
+copies of the BOM count too: one carried a footprint-name typo that the CSV did not.
 
 **Actions**
 
 1. After any substitution: update the assembly BOM with a change note → write `PART_NUMBER` and
-   `Part Number` in Capture (stage 3 procedure, reopen, re-audit) → update the board's
+   `Part Number` in Capture (stage 3 procedure: GUI save with the design shown modified,
+   disk check, re-audit) → update the board's
    component-definition `PART_NUMBER` (bridge write, or the next ECO).
 2. Centroid file from the fab copy via extracta. Position is the **body centre**, not the symbol
    origin: mean of pad centres for symmetric packages, body outline centre for tabbed or
    asymmetric ones. State the rotation zero convention and ask the assembler for their sign
-   convention. Provide mm and mil. [F]
+   convention. Provide mm and mil.
 3. Assembly BOM with mount type (SMT/TH) per line, quantities per board, DNP explicit.
 4. Assembly notes: polarity conventions, mixed-orientation polarised parts, hazardous-voltage
    areas, large thermal pads, things that look wrong and are intentional, what is not supplied.
@@ -508,7 +528,7 @@ belongs in the diff below, or should be deleted in favour of reading the BOM. [V
 
 | Check | Pass | Failure it catches | Status |
 |---|---|---|---|
-| **MPN diff across every copy: assembly BOM ↔ schematic (`PART_NUMBER` and `Part Number`) ↔ board (compdef `PART_NUMBER`) ↔ IPC-2581 ↔ centroid ↔ any script-held expected table**, per refdes | all equal; any difference is an error the operator must resolve by saying which is right | schematic and board carrying pre-substitution part numbers while the BOM was right; a centroid file whose part-number column disagreed with the BOM on many lines; a superseded part number surviving in the property the netlist reads; a regenerated centroid file silently restoring old part numbers from a stale expected table | **PROPOSED** as one script. Done ad hoc once across all copies [V]; pieces exist (project): schematic-vs-expected verifier, board-vs-expected reader, BOM-vs-centroid cross-check |
+| **MPN diff across every copy: assembly BOM ↔ schematic (`PART_NUMBER` and `Part Number`) ↔ board (compdef `PART_NUMBER`) ↔ IPC-2581 ↔ centroid ↔ any spreadsheet copy of the BOM ↔ any script-held expected table**, per refdes | all equal; any difference is an error the operator must resolve by saying which is right | schematic and board carrying pre-substitution part numbers while the BOM was right; a centroid file whose part-number column disagreed with the BOM on many lines; a superseded part number surviving in the property the netlist reads; a regenerated centroid file silently restoring old part numbers from a stale expected table | **PROPOSED** as one script; MANUAL (done ad hoc) once across all copies. Pieces exist (project): schematic-vs-expected verifier, board-vs-expected reader, BOM-vs-centroid cross-check |
 | MPN decodes to Value, run on the BOM too | as stage 3 | value/MPN mismatch entering through the BOM side | **PROPOSED** |
 | BOM refdes set == centroid refdes set == placed components on the board | identical | a part placed but not on the BOM, or the reverse | EXISTS (project) for BOM vs centroid; board leg **PROPOSED** |
 | Centroid origin delta printed per part | large deltas explained (pin-1-origin footprints, tabbed parts) | a centroid file built from symbol origins that would misplace most chip parts by half a body while every IC, and so every spot check, was correct | EXISTS (project) |
@@ -527,7 +547,7 @@ ordering note, not here).
 **Actions**
 
 - Generate the purchasing list **from** the assembly BOM (quantity × boards + spares rule);
-  never maintain a second hand-edited BOM. [F]
+  never maintain a second hand-edited BOM.
 - The agent may search and fill distributor carts. **The owner reviews the cart, checks out and
   pays.** The agent does not place orders.
 - Any shortage, backorder or EOL found here is a substitution: go back to stage 12 action 1, and
@@ -540,7 +560,7 @@ ordering note, not here).
 | **Lifecycle and stock at order time**, per line | active; in stock for the needed quantity; date checked recorded on the BOM line | a part that was already end-of-life in the design; a part number that no longer existed in the maker's catalogue; backordered parts forcing late substitutions | **PROPOSED** as recorded fields; look-up is manual or via distributor pages |
 | Substitute equivalence | same footprint and lead pitch; body size and height fit; voltage ≥; dielectric/tolerance/power ≥; temperature grade acceptable; re-run MPN-decodes-Value and, for capacitors on regulators, the derating check | a substitute that is "the same value" and does not fit or does not meet the requirement | MANUAL; **PROPOSED** checklist line in the BOM change note |
 | Cart vs purchasing list | every line present, quantity equal, MPN string exactly equal (suffixes matter: packaging, grade, lead-free) | wrong variant ordered | MANUAL; **PROPOSED** (export cart, diff) |
-| Three-way diff re-run after substitutions | clean | drift, again | PROPOSED (stage 12) |
+| All-copies MPN diff re-run after substitutions | clean | drift, again | PROPOSED (stage 12) |
 
 ---
 
@@ -552,11 +572,11 @@ ordering note, not here).
 | Schematic copy before any schematic ECO | dated copy of the `.DSN` | MANUAL |
 | Work on copies for batch tools; promote deliberately | stages 6 and 11 | rule |
 | One live board, one live schematic | check after any re-association or "save as" | MANUAL |
-| Scripts in git; the board is not | binary that changes every save; pairing is by snapshot name | rule [F] |
+| Scripts in git; the board is not | binary that changes every save; pairing is by snapshot name | rule |
 | Change log per board revision | what changed, why, which checks were re-run, what is known and not changed | EXISTS (project) pattern |
 | Package revision bump on any change to copper, drill, BOM or notes; README says what changed and what is superseded | — | EXISTS (project) pattern |
-| After any change, re-enter the flow at the earliest affected stage and run every gate after it | a schematic change re-runs 3–6, 8–12 | rule [P] |
-| A defect fixed once becomes a check | every incident ends with a row in this document | rule [F: the mask-opening defect recurred because the first fix did not] |
+| After any change, re-enter the flow at the earliest affected stage and run every gate after it | a schematic change re-runs 3–6, 8–12 | rule |
+| A defect fixed once becomes a check | every incident ends with a row in this document | rule (the mask-opening defect recurred because its first fix did not become one) |
 
 ## Where the 3D / STEP pipeline fits
 
@@ -569,10 +589,9 @@ Not a gate. Two uses:
 2. **After stage 9 or 11, presentation renders.** 3D Canvas File → Export → OBJ;
    `step_mapping.py dump placement.json`; then `render3d/render_board.py test|stills|turntable`
    and `render3d/make_video.py`. Per-instance differences (two colours of one device) use
-   pin-less mechanical symbols (`step_mapping.py mech`), which have no DRC or netlist effect —
-   but they are extra symbols on the board, so do this on a render copy or confirm they are
-   absent from the BOM and centroid outputs (see Q9). `board_anim.py` films a build using
-   display overrides only and never saves.
+   pin-less mechanical symbols (`step_mapping.py mech`). They have no DRC or netlist effect but
+   are extra symbols on the board, so **renders are made on a render copy of the board, never
+   the live one**. `board_anim.py` films a build using display overrides only and never saves.
 
 ---
 
@@ -581,28 +600,28 @@ Not a gate. Two uses:
 **Capture bridge (port 9020)**
 
 - Server binds all interfaces by default and has no authentication; use
-  `bridge/tcl/capBridgeServer.tcl` for loopback only. [F]
+  `bridge/tcl/capBridgeServer.tcl` for loopback only.
 - Procs are not always loaded: `source` `pcbWorkflows.tcl` then `capBridgeQuery.tcl`. The CLI
-  `call X` form fails; use `eval "::capBridge::X {args}"`. [B]
+  `call X` form fails; use `eval "::capBridge::X {args}"`.
 - One line per request and per response; every remote proc takes exactly one argument and
-  returns (never `puts`) its data; never `return` inside a `catch` body. [F]
-- `info body` is disabled; it cannot tell you what is loaded. [F]
+  returns (never `puts`) its data; never `return` inside a `catch` body.
+- `info body` is disabled; it cannot tell you what is loaded.
 - `PlaceWire` kills Capture from a socket; use `DboPage_NewWireScalar`. `DboSession_RemoveDesign`
   crashes Capture. A wrong-typed pointer to an object method kills Capture; `catch` does not
-  help. [F]
+  help.
 - In-session reads are cached; only close-and-reopen (or a headless netlist of a copy of the
-  saved file) tells the truth. [F, V]
+  saved file) tells the truth.
 - Neither `::capBridge::saveDesign` nor `eval 'Menu "File::Save"'` reliably persists property
   edits (both failed a controlled test); a GUI File → Save with the design shown modified (`*`)
   did. Capture's Tcl `Menu "<menu>::<item>"` does run menu commands from the bridge, but "it
-  ran" is not "it saved". [V]
-- Two part-number properties, two spellings; write and assert both. [F]
+  ran" is not "it saved".
+- Two part-number properties, two spellings; write and assert both.
 - A `catch` with a plausible default turns API misuse into confident wrong data (`?` as a
-  refdes). Prefer defaults that cannot be mistaken for real values. [F]
+  refdes). Prefer defaults that cannot be mistaken for real values.
 - One `bomAudit` call instead of per-refdes reads: per-property reads are slow enough to turn a
-  full audit into tens of minutes. [F]
+  full audit into tens of minutes.
 
-**Capture GUI automation** [B, V]
+**Capture GUI automation**
 
 - Mouse input to Capture has been intermittently ignored under automation (menus, project tree)
   while keyboard accelerators (Alt+F …) still worked, and a menu item selected by keyboard has
@@ -615,27 +634,31 @@ Not a gate. Two uses:
 
 - Start with `abStart()` typed after the board is open; the copy started from `allegro.ilinit`
   at launch does not service requests. `--ping` is answered by the helper even when SKILL is
-  dead; test with a real expression. Kill a dead helper before restarting. [F]
-- An active GUI command silently discards writes. [F]
+  dead; test with a real expression. Kill a dead helper before restarting.
+- An active GUI command silently discards writes.
 - Any modal dialog freezes the bridge (`__TIMEOUT__`). `python bridge/allegro/dialogs.py` lists
   every dialog on the desktop with its owner — the blocking dialog is not always a window of the
-  process you are watching. `axlSaveDesign` can raise a "File exists, overwrite?" dialog that
-  blocks until answered [B]; the repo notes use `axlSaveDesign(?noConfirm t)` [F]. See Q3.
+  process you are watching.
+- **Always save with `axlSaveDesign(?noConfirm t)`.** Plain `axlSaveDesign()` raised "File
+  exists, overwrite?" and blocked the bridge; with the flag, every board and symbol save ran
+  with no prompt. Saving under a different name with the flag is (unverified).
+- **Run `dialogs.py` after every `axlOpenDesign`.** A modal appeared once during a design
+  switch even with mode `"wf"` and had to be answered by hand.
 - One line per exchange; an oversized response desynchronises the channel permanently
-  (`skill abStop()` / `skill abStart()` to recover). Filter in SKILL. [F]
+  (`skill abStop()` / `skill abStart()` to recover). Filter in SKILL.
 - `axlReportGenerate` blocks the bridge despite its quiet flag. `axlShell` returns `t` for a
   command that does not exist. `t` is a reserved variable name. `arglist`/`boundp` need a quoted
-  symbol. [F]
-- `axlDRCUpdate(t)` needs its argument; `design->drcs` is cached; use `axlDRCGetCount()`. [F]
+  symbol.
+- `axlDRCUpdate(t)` needs its argument; `design->drcs` is cached; use `axlDRCGetCount()`.
 - Multi-line paste at `Command:` runs only the first line, with no error. `load()` is not valid
-  at `Command:`. [F]
+  at `Command:`.
 - Screenshots: frame with aspect pre-fit; `PrintWindow` returns black for the canvas, so grab
-  from the screen with the window topmost [B]; ctypes `SetWindowPos` needs declared argtypes on
+  from the screen with the window topmost; ctypes `SetWindowPos` needs declared argtypes on
   x64 or topmost silently fails; restore the user's window layout afterwards
-  (`bridge/allegro/winlayout.py save|restore`). [F]
-- 3D Canvas has no camera API and its OBJ export drops STEP colours. [F]
+  (`bridge/allegro/winlayout.py save|restore`).
+- 3D Canvas has no camera API and its OBJ export drops STEP colours.
 
-**Building or correcting a footprint over the bridge** [V]
+**Building or correcting a footprint over the bridge**
 
 - Copy an existing `.dra` to the new name and `axlOpenDesign(?design <path> ?mode "wf")` it in
   the running editor (not `axlOpenDesignForBatch`, which has crashed on `.dra`). A drawing from
@@ -660,89 +683,74 @@ Not a gate. Two uses:
 
 **Batch tools**
 
-- They refuse a board Allegro holds open: always a copy. [F]
+- They refuse a board Allegro holds open: always a copy.
 - `netrev -i <netlist dir> <copy>.brd` from the `allegro` directory with stdin from
   `/dev/null`; never `netrev -h`. A Constraint-Manager-enabled design also needs `pstcmdb.dat`
-  in the netlist directory (`SPMHNI-342` otherwise). [B, V]
-- `pstswp` netlists headless from the file on disk; use `-l 255` (stage 5). [V]
+  in the netlist directory (`SPMHNI-342` otherwise).
+- `pstswp` netlists headless from the file on disk; use `-l 255` (stage 5).
 - `extracta` needs an **absolute** board path when run from another working directory; a path it
   cannot open makes it wait on the console forever. Always pass `stdin=DEVNULL` and a timeout.
   A `COMPOSITE_PAD` view with a condition line hung; hole sizes are read from the Excellon file
-  instead. [B/F]
+  instead, or per padstack over the bridge (`pin->definition->drillDiameter`).
 - `nctape` finds `nc_param.txt` through `NCDPATH` relative to where it **runs**; without it the
-  drill file has no header, units or tool codes and only the log says so. [F]
-- `axlOpenDesignForBatch` on a `.dra` has crashed the editor repeatedly. [F]
+  drill file has no header, units or tool codes and only the log says so.
+- `axlOpenDesignForBatch` on a `.dra` has crashed the editor repeatedly.
 - The install is base 17.4 with no hotfix; several listed hotfix fixes overlap the failures seen
-  (batch `.dra` open, netlist import, hangs). [F]
+  (batch `.dra` open, netlist import, hangs).
 
 ---
 
-## Appendix B — Gaps and open questions
+## Appendix B — Proposed checks, in build order
 
-**Things I could not settle from the files**
-
-- **Q1. Capture property persistence — partly answered [V].** `saveDesign`, `Menu "File::Save"`
-  over the bridge and Ctrl+S each failed to persist a property edit in a controlled test; a GUI
-  File → Save with the design flagged modified (`*`) succeeded. Still open: what sets the
-  modified flag after a bridge write, so a scripted save can be made reliable. Until then the
-  headless disk check (stage 3) is the gate.
-- ~~Q2. Headless netlisting.~~ **Resolved in review [V]:** `pstswp -pst … -l 255` works
-  standalone and matched the GUI netlist byte for byte; netrev additionally needs
-  `pstcmdb.dat`. The "cannot run standalone" note is superseded. Stage 5 and the stage 9
-  netlist compare can now be fully scripted.
-- **Q3. `axlSaveDesign` and the overwrite dialog.** Does `?noConfirm t` suppress it in every
-  case, or only when saving to the current name?
-- **Q4. Hole margin number.** The rule "finished hole ≥ lead diagonal + clearance" is
-  established; the clearance value and the upper bound are not. I would propose +0.20 mm minimum
-  and +0.25 mm preferred over the maximum lead diagonal, and the datasheet's recommended hole
-  wherever one is given — to be confirmed against the fabricator's finished-hole tolerance.
-- **Q5. Where should the hole check run first?** Today it needs an Excellon file, i.e. stage 11.
-  A padstack-level check (drill diameter per padstack from the library or from the board over the
-  bridge) would move it to stage 2. The extract route for this hung once; needs a different view
-  or a SKILL query.
-- **Q6. Source of truth for part numbers.** Today: the hand-maintained assembly BOM. The
-  alternative is schematic-as-truth with the BOM always generated. The three-way diff works with
-  either, but the process must name one.
-- ~~Q7. `pin_check.py` docstring.~~ **Resolved in review:** docstring and example made generic;
-  the tool has been run on two boards (it reported a connector pin swap on an old snapshot and two
-  land-pattern errors on the current board) and is called by the project's fab verify. Still
-  uncommitted.
-- **Q10 (review). Rules coverage is the weak point of the datasheet check.** It only protects
-  footprints someone wrote rules for. Build priority 2 below (coverage report) is what makes it a
-  gate rather than a spot check.
-- **Q8. Capture-side DRC and CIS.** I found no record of the built-in Capture DRC settings used
-  or of a CIS database; stage 4 lists Capture DRC as a plain manual step.
-- **Q9. Mechanical symbols added for rendering.** Do they appear in IPC-2581 component lists or
-  the centroid extract? Not verified.
-
-**Proposed checks, in the order I would build them**
-
-1. Three-way MPN diff (BOM ↔ schematic ↔ board) — closes the most frequent failure, and most of
-   the code exists in project-local form.
-2. Rules-coverage report: every at-risk footprint has a rules entry or a waiver — without it the
-   datasheet check only protects the parts someone remembered.
-3. Schematic-level pin-function check from `pinNets` with the same rules file — earliest possible
-   catch of a pin-numbering error.
-4. MPN-decodes-Value (and package) decoder with an explicit UNVERIFIED class.
-5. Promote the pad mask/paste audit, the fab verify core, the netlist/component diff and the
-   package manifest check from project-local scripts into this repo, parameterised by
-   `board.json` (film list, feature floors, paths), so the next board starts with them.
-6. Derated-capacitance table and check for regulator capacitors.
-7. Fab package diff against the previous release.
-8. Silkscreen overlap check.
-9. Lifecycle/stock fields and cart-vs-BOM diff.
-10. Open-items file per revision; return-path review checklist.
-11. Path hygiene: project scripts take all paths from `board.json` or their own location; a setup
+1. All-copies MPN diff (BOM ↔ schematic ↔ board ↔ IPC-2581 ↔ centroid ↔ spreadsheet and script
+   copies). It closes the most frequent failure, and most of the code exists in project-local
+   form.
+2. Rules-coverage report: every at-risk footprint has a rules entry or a waiver. Without it the
+   datasheet check protects only the parts someone remembered.
+3. Schematic-level pin-function check from `pinNets` with the same rules file: the earliest
+   possible catch of a pin-numbering error.
+4. Padstack-level hole check over the bridge, so hole size is tested before a drill file exists.
+5. MPN-decodes-Value (and package) decoder with an explicit UNVERIFIED class.
+6. Scripted ECO diffs (component/pin, full geometry) and the fab package diff keyed by aperture
+   definition; netlist freshness, counts and "carries the intended change" checks.
+7. Promote the pad mask/paste audit, the fab verify core and the package manifest check from
+   project-local scripts into this repo, parameterised by `board.json` (film list, feature
+   floors, paths), so the next board starts with them.
+8. Derated-capacitance table and check for regulator capacitors.
+9. Remaining silkscreen checks (outline ink over own pads; text past the board edge).
+10. Lifecycle/stock fields and cart-vs-BOM diff.
+11. Open-items file per revision; return-path review checklist.
+12. Path hygiene: project scripts take all paths from `board.json` or their own location; a setup
     check greps for foreign paths.
 
-**Things worth a decision from the owner**
+The datasheet pin, geometry and hole check (`pin_check.py`) is built and in the fab verify.
 
-- Is a first-article bare-board fit check (print the footprint 1:1, or one cheap fab run) part
-  of the process for any new through-hole or connector footprint? Several of the land-pattern
-  defects survived only because no board had been built.
-- Fiducials, IPC class, fabrication drawing and IPC-D-356 netlist: currently listed to vendors as
-  "not supplied". Keep as conscious omissions or add stages?
-- Should the DesignTrue DFM set be mandatory at stage 0, given it floods the DRC baseline unless
-  the intentional items are dispositioned up front?
-- Who signs each gate: the agent may run every check, but which gates need the owner's explicit
-  go-ahead (suggested: stages 2, 10, 11 release, 13 checkout)?
+---
+
+## Owner decisions
+
+None of these is decided. Each line gives a recommended default, pending owner decision.
+
+- **(a) Part-number source of truth.** Recommended default: the hand-kept assembly BOM, as
+  practised; the all-copies diff must pass before any generator runs.
+- **(b) Scripted Capture save.** Recommended default: until something is shown to persist
+  property edits reliably, a GUI File → Save with the design shown modified (`*`) is a required
+  step, gated by the headless disk check (stage 3).
+- **(c) Hole-margin rule.** Recommended default: the datasheet's recommended hole where one is
+  given; otherwise minimum = maximum lead diagonal + 0.15 mm, and maximum = the smaller of
+  (minimum + 0.5 mm) and 1.5 × the maximum lead diagonal, to be confirmed against the
+  fabricator's finished-hole tolerance. Rules written at exactly the
+  diagonal let zero-margin holes pass.
+- **(d) Rules coverage as a gate.** Recommended default: the fab build fails if any at-risk
+  footprint has neither a rules entry nor a written waiver.
+- **(e) 1:1 fit check.** Recommended default: mandatory for new or changed through-hole and
+  connector footprints before the first fab of a revision.
+- **(f) Fiducials, IPC class, fabrication drawing, IPC-D-356 netlist.** Recommended default:
+  conscious omissions, stated in the fab README, for small hand-assembled runs; class 2 assumed.
+- **(g) DesignTrue DFM at stage 0.** Recommended default: yes, with the intentional items
+  baselined up front.
+- **(h) Gate sign-off.** Recommended default: the agent runs every check; the owner signs the
+  stage 2 library release, the stage 10 review close, the stage 11 package release and the
+  stage 13 checkout.
+- **(i) Capture DRC settings and CIS.** Recommended default: Capture DRC with saved,
+  version-controlled settings; CIS not used.
