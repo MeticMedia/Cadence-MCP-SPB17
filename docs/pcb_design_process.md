@@ -1,6 +1,6 @@
 # Schematic-to-fab process with checks
 
-**v1.0 — decisions in the last section pending owner sign-off**
+**v1.0, final.** The owner's decisions are in the last section and applied in the stages.
 
 OrCAD Capture CIS 17.4 + Allegro PCB Editor 17.4 (Windows), driven through the Capture Tcl
 bridge, the Allegro SKILL bridge, Cadence batch tools and Python.
@@ -49,7 +49,7 @@ A statement that has not been confirmed by running it is marked "(unverified)".
 |---|---|---|
 | 0 | Project setup | bridges answer a real query; board profile and rules file exist |
 | 1 | Part selection, datasheet capture | every part has a datasheet record; application limits checked |
-| 2 | Library: symbol, footprint, padstack, STEP | every at-risk footprint has datasheet rules and passes them |
+| 2 | Library: symbol, footprint, padstack, STEP | every at-risk footprint has datasheet rules and passes them, or a written waiver. **Owner signs the library release** |
 | 3 | Schematic entry and properties | BOM properties complete and durable on disk |
 | 4 | Schematic checks | audits clean; pin functions on the right nets |
 | 5 | Netlist | netlist newer than the design; counts agree; diff is only what was intended |
@@ -57,10 +57,10 @@ A statement that has not been confirmed by running it is marked "(unverified)".
 | 7 | Placement | placement checker clean or dispositioned |
 | 8 | Routing and pours | after every pass: DRC, dangle, branches |
 | 9 | DRC and custom checks (layout freeze) | full check set clean against a recorded baseline |
-| 10 | SI / layout review | every finding fixed, waived with a reason, or deferred in writing |
-| 11 | Fab output and content verification | package verified by content |
+| 10 | SI / layout review | every finding fixed, waived with a reason, or deferred in writing. **Owner signs the review close** |
+| 11 | Fab output and content verification | package verified by content. **Owner signs the package release** |
 | 12 | BOM, CPL, assembly package | every copy of every part number agrees; manifest complete |
-| 13 | Ordering | lifecycle and stock checked; substitutions fed back |
+| 13 | Ordering | lifecycle and stock checked; substitutions fed back. **Owner checks out and pays** |
 | 14 | Revision and snapshot discipline | (runs throughout) |
 
 3D / STEP rendering is a side branch off stages 2 and 7; see "Where the 3D pipeline fits".
@@ -88,7 +88,7 @@ A statement that has not been confirmed by running it is marked "(unverified)".
 - If the fabricator publishes a constraint set, load it now with
   `Setup → DesignTrue DFM Wizard` so it checks during layout. Run only against a finished
   board, it found a real defect but also buried the DRC count under hundreds of intentional
-  items (owner decision g).
+  items, so record the intentional items in the baseline up front (decision g).
 
 **Checks**
 
@@ -162,8 +162,8 @@ compares the library with the part.
    refresh (`docs/allegro_api_notes.md` §12).
 4. **Hole size.** Use the datasheet's recommended hole where it gives one. Otherwise the
    finished hole must exceed the lead's **diagonal** (`sqrt(w² + t²)` for a rectangular lead or
-   tab) by a margin, with an upper bound that still solders well. The margin numbers are owner
-   decision (c). **Check which one the drawing dimensions, the lead or the hole.** A callout in
+   tab) by a margin, with an upper bound that still solders well. Use lead diagonal + 0.15 mm
+   as the minimum and + 0.6 mm as the maximum (decision c). **Check which one the drawing dimensions, the lead or the hole.** A callout in
    the board-layout view is the maker's recommended hole or slot and already includes the
    clearance: a round hole that encloses a recommended slot corner to corner is correct as it
    is, and adding lead clearance on top is a mistake. Record in `source` which view each
@@ -184,11 +184,11 @@ compares the library with the part.
 
 | Check | Pass | Failure it catches | Status |
 |---|---|---|---|
-| **Datasheet rules exist for every at-risk footprint**: every connector, every through-hole part, every polarised part, every tabbed or asymmetric package, every footprint that came from a vendor model or was drawn in-house | rules file has an entry for each, or a written waiver saying why not | see next rows. Note the tool's own coverage check only reports parts whose *footprint already has rules* but which are not listed; a footprint with no rules at all is invisible to it | **PROPOSED** (policy + a small "footprints on the board with no rules entry and no waiver" report). Whether it gates the fab build is owner decision (d) |
+| **Datasheet rules exist for every at-risk footprint**: every connector, every through-hole part, every polarised part, every tabbed or asymmetric package, every footprint that came from a vendor model or was drawn in-house | rules file has an entry for each, or a written waiver saying why not | see next rows. Note the tool's own coverage check only reports parts whose *footprint already has rules* but which are not listed; a footprint with no rules at all is invisible to it | **PROPOSED** (policy + a small "footprints on the board with no rules entry and no waiver" report). Decided: once built, the fab build fails on an uncovered, unwaived footprint (decision d). Until then, check it by hand before the library release |
 | Pin-to-pin geometry vs datasheet: `python bridge/allegro/pin_check.py RULES.json BOARD.brd` | every listed distance within tolerance, per instance | a through-hole footprint whose lead pitch was half as large again as the part's; a terminal block at a rounded metric pitch instead of the true one. Both were inherited unchanged from an earlier revision and no board had been built, so nothing had ever tested them | EXISTS (repo), called by the project fab verify |
 | Hole vs lead: same tool with `--drill <excellon>` | finished hole at every ruled pin within `drill_mm` min..max, read from the drill file the fab will use | a plated hole smaller than the pin's diagonal. Also the reverse: a recommended slot size misread as the lead size made correct holes look like zero-margin ones and nearly caused a needless board change | EXISTS (repo). Only runnable once a drill file exists |
 | Hole vs lead at padstack level, before any drill file | drill diameter of every ruled pin's padstack within `drill_mm`, read over the bridge (`pin->definition->drillDiameter`, on a board or in a symbol drawing) | the same, caught at stage 2 or 7 instead of stage 11 | **PROPOSED**, method known |
-| **1:1 fit check** | each new or changed through-hole or connector footprint printed 1:1 and the real part seated on it | land-pattern errors that survived several revisions only because no board had been built | MANUAL. Whether it is mandatory is owner decision (e) |
+| **1:1 fit check** | each new or changed through-hole or connector footprint printed 1:1 and the real part seated on it | land-pattern errors that survived several revisions only because no board had been built | MANUAL, optional (decision e). Most worthwhile for a part whose drawing leaves something unstated |
 | Padstack mask/paste audit | every copper pad has a mask opening; no paste on through pins; every SMD pad has paste (vias exempt: tented) | connector pads and a regulator's pads that would have come back sealed under soldermask — twice, from two different vendor models, because the first occurrence was fixed and never turned into a check | EXISTS (project) inside the fab build/verify script. **PROPOSED:** promote to the repo and run it here, on the library or first placement, not only at fab time |
 | Inner-layer pads on plated holes | every inner pad that is defined has a ring ≥ the fab's minimum; where none is defined, plane clearance around the hole is checked on the board | mounting-hole padstack whose inner pad equalled the drill | MANUAL (found by the DesignTrue DFM wizard, not by any script) |
 | Symbol pin numbers vs datasheet function | a person reads symbol against drawing for each at-risk part and signs the rules entry `source` | connector symbol pin numbering that did not match the manufacturer's drawing, so signal and return were swapped at two connectors. It passed DRC, the netlist compare, the pad audit and a first layout review | MANUAL here; machine-checked in stage 4 and again in stages 9 and 11 |
@@ -217,7 +217,7 @@ compares the library with the part.
   GUI File → Save in Capture while the project tree showed the design modified (`*`), or the
   documented File → Close → Save and reopen. What sets the modified flag after a bridge write
   is not known. Treat every save as unproven until the disk check below agrees
-  (`docs/capture_api_notes.md` §5; owner decision b).
+  (`docs/capture_api_notes.md` §5; decision b).
 - **Prove it from disk without a reopen:** copy the saved `.DSN` aside and netlist the copy
   headless (stage 5 command); `pstchip.dat` then shows what a reopen would show.
 - Changing `Value` is not cosmetic: it feeds the board's device type, so it is a real ECO.
@@ -244,7 +244,7 @@ compares the library with the part.
 
 | Check | How | Pass | Status |
 |---|---|---|---|
-| Capture DRC | Tools → Design Rules Check (GUI) | no errors; warnings read | MANUAL |
+| Capture DRC | Tools → Design Rules Check (GUI) | no errors; warnings read; run with the project's saved, version-controlled settings (decision i) | MANUAL |
 | Pre-netlist audit | `::capBridge::runWorkflow preNetlistCheck` (also `bomScrubber`, `netNamingAudit`, `hsNetAudit`) | no errors. Known issue: `::pcbWorkflows::_getRefDes` in the deployed package returns `?` for every part; use the bridge's own refdes helper results and treat "unannotated" findings with suspicion | EXISTS (repo) |
 | Hanging wires, orphan nets | `::capBridge::hangingWires`, `::capBridge::nets` (pin counts) | no wire end on nothing; no net with one pin unless intended and listed | EXISTS (repo) |
 | **Pin function → net, at schematic level** | take `::capBridge::pinNets` (`net → REFDES.PIN`) and evaluate the same datasheet rules file used by `pin_check.py`: each ruled pin function must be on the expected net | all ruled functions on expected nets | **PROPOSED**. This moves the connector-pin-swap catch from fab time to before the netlist. Needs a small adapter (the rules are keyed by footprint pin number, which is what `pinNets` returns) |
@@ -500,7 +500,7 @@ for full `X…Y…` pairs undercounts. Both have produced a confident false "thi
 
 ## Stage 12 — BOM, centroid file, assembly package
 
-**Source-of-truth policy (owner decision a).** As practised: the hand-maintained
+**Source-of-truth policy (decision a).** The hand-maintained
 **assembly BOM is the authority for manufacturer part numbers**, because distributor
 substitutions land there first. The BOM and centroid generators rebuild from the *board*, so
 **the schematic and board must be synced to the BOM before either generator is run**, or they
@@ -733,28 +733,24 @@ The datasheet pin, geometry and hole check (`pin_check.py`) is built and in the 
 
 ## Owner decisions
 
-None of these is decided. Each line gives a recommended default, pending owner decision.
+All settled by the owner for v1.0. Revisit after the next board.
 
-- **(a) Part-number source of truth.** Recommended default: the hand-kept assembly BOM, as
-  practised; the all-copies diff must pass before any generator runs.
-- **(b) Scripted Capture save.** Recommended default: until something is shown to persist
-  property edits reliably, a GUI File → Save with the design shown modified (`*`) is a required
-  step, gated by the headless disk check (stage 3).
-- **(c) Hole-margin rule.** Recommended default: the datasheet's recommended hole where one is
-  given; otherwise minimum = maximum lead diagonal + 0.15 mm, and maximum = lead
-  diagonal + 0.6 mm, to be confirmed against the fabricator's finished-hole tolerance. (An
-  earlier cap of 1.5 × the diagonal was too tight for thin leads: a 0.5 mm lead got only
-  0.65–0.75 mm, which rejects ordinary 0.9 mm holes.)
-- **(d) Rules coverage as a gate.** Recommended default: the fab build fails if any at-risk
-  footprint has neither a rules entry nor a written waiver.
-- **(e) 1:1 fit check.** Recommended default: mandatory for new or changed through-hole and
-  connector footprints before the first fab of a revision.
-- **(f) Fiducials, IPC class, fabrication drawing, IPC-D-356 netlist.** Recommended default:
-  conscious omissions, stated in the fab README, for small hand-assembled runs; class 2 assumed.
-- **(g) DesignTrue DFM at stage 0.** Recommended default: yes, with the intentional items
-  baselined up front.
-- **(h) Gate sign-off.** Recommended default: the agent runs every check; the owner signs the
-  stage 2 library release, the stage 10 review close, the stage 11 package release and the
-  stage 13 checkout.
-- **(i) Capture DRC settings and CIS.** Recommended default: Capture DRC with saved,
-  version-controlled settings; CIS not used.
+- **(a) Part-number source of truth.** The hand-kept assembly BOM. The all-copies diff must
+  pass before any generator runs.
+- **(b) Capture saves.** A GUI File → Save with the design shown modified (`*`), gated by the
+  headless disk check (stage 3), until a scripted save is shown to persist property edits
+  reliably.
+- **(c) Hole size.** The datasheet's recommended hole (or a round hole enclosing its
+  recommended slot) where one is given. Otherwise lead diagonal + 0.15 mm minimum and
+  + 0.6 mm maximum, confirmed against the fabricator's finished-hole tolerance.
+- **(d) Rules coverage.** The fab build fails if any at-risk footprint has neither a rules
+  entry nor a written waiver.
+- **(e) 1:1 fit check.** Optional. Without it, a new footprint rests on the datasheet numbers
+  and the stage 2 checks alone, so those must cite the drawing view each number came from.
+- **(f) Fiducials, IPC class, fabrication drawing, IPC-D-356 netlist.** Deliberately omitted
+  for small hand-assembled runs and stated in the fab README; class 2 assumed.
+- **(g) DesignTrue DFM.** Loaded at stage 0, with the intentional items baselined up front.
+- **(h) Sign-offs.** The agent runs every check. The owner signs the stage 2 library release,
+  the stage 10 review close, the stage 11 package release and the stage 13 checkout.
+- **(i) Capture's own checks.** Capture DRC with saved, version-controlled settings. CIS is not
+  used.
