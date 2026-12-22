@@ -163,7 +163,11 @@ compares the library with the part.
 4. **Hole size.** Use the datasheet's recommended hole where it gives one. Otherwise the
    finished hole must exceed the lead's **diagonal** (`sqrt(w² + t²)` for a rectangular lead or
    tab) by a margin, with an upper bound that still solders well. The margin numbers are owner
-   decision (c). A rule written at exactly the diagonal lets a zero-margin hole pass.
+   decision (c). **Check which one the drawing dimensions, the lead or the hole.** A callout in
+   the board-layout view is the maker's recommended hole or slot and already includes the
+   clearance: a round hole that encloses a recommended slot corner to corner is correct as it
+   is, and adding lead clearance on top is a mistake. Record in `source` which view each
+   number came from.
 5. **Vendor-generated parts.** Expect: properties named `Manufacturer_Part_Number` /
    `Manufacturer_Name` instead of the `PART_NUMBER` / `Part Number` / `Manufacturer` trio; pins
    on fractional mils from metric footprints; `PKGDEF_STEP_FILE` naming models you do not
@@ -182,7 +186,7 @@ compares the library with the part.
 |---|---|---|---|
 | **Datasheet rules exist for every at-risk footprint**: every connector, every through-hole part, every polarised part, every tabbed or asymmetric package, every footprint that came from a vendor model or was drawn in-house | rules file has an entry for each, or a written waiver saying why not | see next rows. Note the tool's own coverage check only reports parts whose *footprint already has rules* but which are not listed; a footprint with no rules at all is invisible to it | **PROPOSED** (policy + a small "footprints on the board with no rules entry and no waiver" report). Whether it gates the fab build is owner decision (d) |
 | Pin-to-pin geometry vs datasheet: `python bridge/allegro/pin_check.py RULES.json BOARD.brd` | every listed distance within tolerance, per instance | a through-hole footprint whose lead pitch was half as large again as the part's; a terminal block at a rounded metric pitch instead of the true one. Both were inherited unchanged from an earlier revision and no board had been built, so nothing had ever tested them | EXISTS (repo), called by the project fab verify |
-| Hole vs lead: same tool with `--drill <excellon>` | finished hole at every ruled pin within `drill_mm` min..max, read from the drill file the fab will use | a plated hole smaller than the pin's diagonal; holes with roughly zero margin over a tab's diagonal | EXISTS (repo). Only runnable once a drill file exists |
+| Hole vs lead: same tool with `--drill <excellon>` | finished hole at every ruled pin within `drill_mm` min..max, read from the drill file the fab will use | a plated hole smaller than the pin's diagonal. Also the reverse: a recommended slot size misread as the lead size made correct holes look like zero-margin ones and nearly caused a needless board change | EXISTS (repo). Only runnable once a drill file exists |
 | Hole vs lead at padstack level, before any drill file | drill diameter of every ruled pin's padstack within `drill_mm`, read over the bridge (`pin->definition->drillDiameter`, on a board or in a symbol drawing) | the same, caught at stage 2 or 7 instead of stage 11 | **PROPOSED**, method known |
 | **1:1 fit check** | each new or changed through-hole or connector footprint printed 1:1 and the real part seated on it | land-pattern errors that survived several revisions only because no board had been built | MANUAL. Whether it is mandatory is owner decision (e) |
 | Padstack mask/paste audit | every copper pad has a mask opening; no paste on through pins; every SMD pad has paste (vias exempt: tented) | connector pads and a regulator's pads that would have come back sealed under soldermask — twice, from two different vendor models, because the first occurrence was fixed and never turned into a check | EXISTS (project) inside the fab build/verify script. **PROPOSED:** promote to the repo and run it here, on the library or first placement, not only at fab time |
@@ -737,10 +741,10 @@ None of these is decided. Each line gives a recommended default, pending owner d
   property edits reliably, a GUI File → Save with the design shown modified (`*`) is a required
   step, gated by the headless disk check (stage 3).
 - **(c) Hole-margin rule.** Recommended default: the datasheet's recommended hole where one is
-  given; otherwise minimum = maximum lead diagonal + 0.15 mm, and maximum = the smaller of
-  (minimum + 0.5 mm) and 1.5 × the maximum lead diagonal, to be confirmed against the
-  fabricator's finished-hole tolerance. Rules written at exactly the
-  diagonal let zero-margin holes pass.
+  given; otherwise minimum = maximum lead diagonal + 0.15 mm, and maximum = lead
+  diagonal + 0.6 mm, to be confirmed against the fabricator's finished-hole tolerance. (An
+  earlier cap of 1.5 × the diagonal was too tight for thin leads: a 0.5 mm lead got only
+  0.65–0.75 mm, which rejects ordinary 0.9 mm holes.)
 - **(d) Rules coverage as a gate.** Recommended default: the fab build fails if any at-risk
   footprint has neither a rules entry nor a written waiver.
 - **(e) 1:1 fit check.** Recommended default: mandatory for new or changed through-hole and
