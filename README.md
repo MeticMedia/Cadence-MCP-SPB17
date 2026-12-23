@@ -121,11 +121,34 @@ python bridge/allegro/allegro_client.py "axlDBGetDesign()"
 claude mcp add cadence -- python /path/to/bridge/cadence_mcp.py
 ```
 
-Read-only by default. Pass `--allow-write` to expose
-`capture_set_part_property` and `capture_save_design`.
+Read-only by default. Pass `--allow-write` to expose the write tools listed
+below; the two saving tools are annotated `destructiveHint`.
 
 Either tool can be absent or restarted independently — each bridge connects
 lazily and reports how to restart the side that is missing.
+
+**4b. Locally added tools** (not in the upstream repo; see
+`docs/local_tools.md`):
+
+| Tool | Side | Purpose |
+|---|---|---|
+| `capture_open_design` | Capture | Open a `.dsn`/`.opj` and make it active |
+| `capture_export_csv` | Capture | Write BOM or netlist CSV under `C:/PCB/` |
+| `capture_dismiss_dialog` | Capture | Cancel a message box blocking the server |
+| `allegro_open_board` | Allegro | Open a `.brd` (release-upgrade dialog auto-confirmed) |
+| `allegro_stackup` | Allegro | Cross-section with copper/dielectric/total thickness |
+| `allegro_constraints` | Allegro | Physical/spacing/same-net/via constraint sets per layer |
+| `allegro_drc_refresh` | Allegro | Re-run DRC and report by constraint |
+| `allegro_connectivity_audit` | Allegro | Unconnected pins, 0/1-pin nets, xnet rule inheritance |
+| `allegro_net_classes` | Allegro | Net classes and members |
+| `allegro_layout_audit` | Allegro | Symbols outside the outline, at (0,0), overlapping bodies |
+| `capture_set_part_property` (`--allow-write`) | Capture | Set a part property in memory |
+| `capture_save_design` (`--allow-write`) | Capture | Save the active design so property edits persist |
+| `allegro_set_constraint` (`--allow-write`) | Allegro | Set one constraint value on a layer or all layers, with read-back |
+| `allegro_create_constraint_set` (`--allow-write`) | Allegro | Create a physical/spacing/same-net set from an existing one |
+| `allegro_assign_constraint_set` (`--allow-write`) | Allegro | Attach a constraint set to a net |
+| `allegro_save_board` (`--allow-write`) | Allegro | Overwrite the open `.brd` |
+| `allegro_export_fabrication` (`--allow-write`) | Allegro | Gerber `.art` per film and NC drill `.drl` under `C:/PCB/` |
 
 **5. Run the tests** (needs neither Capture nor Allegro):
 

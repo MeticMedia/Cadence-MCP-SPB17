@@ -230,7 +230,8 @@ namespace eval ::pcbWorkflows {
             $pInst GetEffectivePropStringValue $lPropNameCStr $lPropValCStr
             set val [DboTclHelper_sGetConstCharPtr $lPropValCStr]
         }
-        return $val
+        # A property holding CR/LF would split the one-line bridge reply.
+        return [string map [list \n { } \r { } \t { }] $val]
     }
 
     # Get page name string for a page object

@@ -77,6 +77,37 @@ proc ::capBridge::_refDes { pInst pStatus } {
 }
 
 #---------------------------------------------------------------------------
+# _pinNumber -- pin number of a DboPortInst, made unambiguous.
+#
+# A library pin may carry an EMPTY pin number with the identifier in the
+# pin NAME (seen on TSE2H71: RB520S30T1G.Normal in LIBRARY1.OLB, parts C50
+# and D15-D22, pin names "1"/"2", no numbers). GetPinNumber then returns ""
+# and GetPinByPinNumber "1" finds nothing. Such a pin reaches the board with
+# the padstack name instead of a number (D15 -> SMD16X16 on both pins), so
+# the library part must be fixed; the tools must not silently print "D15.".
+#
+# Returns the pin number, "name:<pin name>" when the number is empty, or
+# "?" when neither is readable.
+#---------------------------------------------------------------------------
+proc ::capBridge::_pinNumber { pPin } {
+    set num ""
+    catch {
+        set c [DboTclHelper_sMakeCString]
+        $pPin GetPinNumber $c
+        set num [DboTclHelper_sGetConstCharPtr $c]
+    }
+    if { $num ne "" } { return $num }
+    set nm ""
+    catch {
+        set c [DboTclHelper_sMakeCString]
+        $pPin GetPinName $c
+        set nm [DboTclHelper_sGetConstCharPtr $c]
+    }
+    if { $nm ne "" } { return "name:$nm" }
+    return "?"
+}
+
+#---------------------------------------------------------------------------
 # ping -- liveness check that also proves the package is loaded.
 #---------------------------------------------------------------------------
 proc ::capBridge::ping { pList } {
@@ -561,12 +592,7 @@ proc ::capBridge::pinNets { pList } {
                             set owner [$pi GetOwner]
                             if { $owner != $NULL } {
                                 set rd [::capBridge::_refDes $owner $st]
-                                set num "?"
-                                catch {
-                                    set c2 [DboTclHelper_sMakeCString]
-                                    $pi GetPinNumber $c2
-                                    set num [DboTclHelper_sGetConstCharPtr $c2]
-                                }
+                                set num [::capBridge::_pinNumber $pi]
                                 lappend refs "$rd.$num"
                             }
                         }
@@ -672,7 +698,9 @@ proc ::capBridge::getPartProp { pList } {
 }
 
 # saveDesign -- persist the active design to disk.
-# Pattern: $session SaveDesign $design  (capAnnotateHBlockPageNumber.tcl:211)
+# Property edits only reach the .DSN when every object is marked for save
+# first (DboSession_MarkAllLibForSave, as capRev.tcl does); without it the
+# in-memory design changes but the file keeps the old values.
 # Returns {OK saved <designName>}.
 proc ::capBridge::saveDesign { pList } {
     set d [::pcbWorkflows::_getActiveDesign]
@@ -681,6 +709,7 @@ proc ::capBridge::saveDesign { pList } {
     set rc [catch {
         set s $::DboSession_s_pDboSession
         DboSession -this $s
+        DboSession_MarkAllLibForSave $s $d
         $s SaveDesign $d
     } failed]
     if { $rc != 0 } { return [::capBridge::_err "saveDesign: $failed"] }
@@ -923,12 +952,7 @@ proc ::capBridge::pins { pList } {
                     set pit [$inst NewPinsIter $st]
                     set pin [$pit NextPin $st]
                     while { $pin != $NULL } {
-                        set num "?"
-                        catch {
-                            set c [DboTclHelper_sMakeCString]
-                            $pin GetPinNumber $c
-                            set num [DboTclHelper_sGetConstCharPtr $c]
-                        }
+                        set num [::capBridge::_pinNumber $pin]
                         set x ""; set y ""
                         catch {
                             set hs [$pin GetHotSpot $st]
@@ -951,4 +975,47 @@ proc ::capBridge::pins { pList } {
     } failed]
     if { $rc != 0 } { return [::capBridge::_err "pins: $failed"] }
     return [concat [list OK] $rows]
+}
+
+#############################################################################
+# openDesign {path} -- open a .dsn/.opj file in Capture and report the design.
+#
+# capFileOpen is Capture's own file-open command (menu File > Open); it takes
+# a Dbo Tcl CString, not a plain string. It opens the design (and its project
+# window) and makes it the active design. Path existence is checked first so
+# a bad path returns an error instead of opening a blocking modal dialog.
+#############################################################################
+proc ::capBridge::openDesign { pList } {
+    set path [string trim [lindex $pList 0]]
+    set path [string map [list "\\" "/"] $path]
+    if { $path eq "" } { return [::capBridge::_err "usage: openDesign {path}"] }
+    if { ![file isfile $path] } { return [::capBridge::_err "file not found: $path"] }
+    set ext [string tolower [file extension $path]]
+    if { $ext ne ".dsn" && $ext ne ".opj" } {
+        return [::capBridge::_err "unsupported file type '$ext' (expected .dsn or .opj)"]
+    }
+
+    set before ""
+    set d0 [::pcbWorkflows::_getActiveDesign]
+    if { $d0 ne "NULL" } { set before [::pcbWorkflows::_getDesignName $d0] }
+
+    set opened "0"
+    set rc [catch {
+        set cs [DboTclHelper_sMakeCString $path]
+        set opened [capFileOpen $cs]
+        catch { DboTclHelper_sDeleteCString $cs }
+    } failed]
+
+    if { $rc != 0 } { return [::capBridge::_err "openDesign: $failed"] }
+    # A .dsn opened without its .opj answers "Select Project Type" first and
+    # capFileOpen then returns -1 or "" while the load continues in the
+    # background. Report what the active design is; the caller polls until
+    # it changes.
+    set d [::pcbWorkflows::_getActiveDesign]
+    set name ""
+    if { $d ne "NULL" } { set name [::pcbWorkflows::_getDesignName $d] }
+    if { $opened ne "1" && $name eq $before } {
+        return [list PENDING $path $name $opened]
+    }
+    return [list OK $path $name $opened]
 }

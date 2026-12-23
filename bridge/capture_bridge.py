@@ -67,9 +67,31 @@ DEFAULT_PORT = 9020
 #: The server's generic failure string. Carries no detail about the cause.
 SERVER_ERROR = "Server method failed"
 
+#: Capture's TCL server exchanges text in the Windows ANSI code page of the
+#: guest (GBK here), not UTF-8; verified from property values containing Chinese.
+CAP_ENCODING = "gbk"
+
+
+def _decode_response(raw: bytes) -> str:
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode(CAP_ENCODING, errors="replace")
+
 
 class CaptureBridgeError(RuntimeError):
     """A request failed, or Capture reported a method failure."""
+
+
+def _is_count(value: object, proc: str) -> bool:
+    if isinstance(value, int) or (isinstance(value, str) and value.isdigit()):
+        return True
+    raise CaptureBridgeError(
+        f"{proc}: expected a pin count, got {value!r}. The design state changed "
+        f"mid-query (a projectless .dsn does this) or the response stream is "
+        f"misaligned; re-open the design and retry."
+    )
+
 
 
 class CaptureNotListening(CaptureBridgeError):
@@ -245,7 +267,7 @@ class CaptureBridge:
                 f"    package require capCommServer\n"
                 f"    ::capCommServer::StartServer"
             ) from exc
-        return sock, sock.makefile("r", newline="\n")
+        return sock, sock.makefile("rb", newline="\n")
 
     def _channel(self):
         if not self.persistent:
@@ -299,8 +321,11 @@ class CaptureBridge:
         request = f"{proc} {tcl_quote(payload)}"
         sock, fh = self._channel()
         try:
-            sock.sendall(request.encode("utf-8") + b"\n")
-            line = fh.readline()
+            # Capture's TCL server uses the Windows ANSI code page (GBK on this
+            # host): property values with Chinese text come back as GBK bytes.
+            sock.sendall(request.encode(CAP_ENCODING) + b"\n")
+            raw = fh.readline()
+            line = _decode_response(raw)
         except (OSError, socket.timeout) as exc:
             self.close()
             if retry and self.persistent:
@@ -432,7 +457,7 @@ class CaptureBridge:
         return [
             {"net": r[0], "pin_count": int(r[1])}
             for r in self._rows("::capBridge::nets")
-            if len(r) >= 2
+            if len(r) >= 2 and _is_count(r[1], "::capBridge::nets")
         ]
 
     def connectivity(self) -> list[dict[str, object]]:
@@ -445,6 +470,7 @@ class CaptureBridge:
         for r in self._rows("::capBridge::connectivity"):
             if len(r) < 2:
                 continue
+            _is_count(r[1], "::capBridge::connectivity")
             refs = parse_tcl_list(r[2]) if len(r) > 2 else []
             out.append({"net": r[0], "pin_count": int(r[1]), "refdes": refs})
         return out
