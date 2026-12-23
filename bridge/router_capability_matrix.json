@@ -1,0 +1,1208 @@
+{
+  "metadata": {
+    "release_granted": false,
+    "date": "2026-12-24",
+    "router": "Allegro PCB Router v25-1-0 made 2025/08/25 at 12:48:59",
+    "router_exe": "C:/SoftWare/Cadence/SPB_25.1/tools/bin/32bit/specctra.exe",
+    "scope": "isolated minboard and shape fixtures only; not the R02 board; not production sign-off",
+    "original_rules": {
+      "trace_width_mm": 0.2,
+      "board_edge_clearance_mm": 0.5,
+      "max_layers": 2,
+      "rules_relaxed": false
+    },
+    "safety": [
+      "no formal project modified",
+      "no DRC waiver",
+      "no Computer Use",
+      "no X AI",
+      "mutation tools require --allow-write and work on copies under allowed roots"
+    ],
+    "notes": [
+      "regular R02 auto-close of 7 unconnected under original rules remains NOT achieved",
+      "best strict clean R02 result so far: 1 unconnected / 0 DRC error, or 0 unconnected with crossing/short DRC errors; not closed",
+      "guest has no KiCad; router_verify_geometry is pure Python and only summarizes an existing KiCad DRC JSON when supplied",
+      "shape fixtures use a disconnected NET_B fixed obstacle wire; board unconnected counts include fixture islands, so compare A/B pairs and DRC/geometry",
+      "all A probes are default Router without area rules; all B probes add structure wire_area/via_area clearance 500 (0.5 mm) via router_set_area_clearance pattern"
+    ]
+  },
+  "verified": [
+    {
+      "capability": "per-net select + route isolation",
+      "evidence": "phase4_close9c probe sem_select_c: only NET_C got 1 wire; NET_F stayed unrouted; non-target geometry unchanged; unconnected 1; KiCad DRC 0"
+    },
+    {
+      "capability": "protect all / unprotect net / delete all wires / reroute",
+      "evidence": "phase4_close9c probe sem_protect_delete: before.w A 3w/2v; after_delete.w A 0/0 while B/D/E kept; after_route.w A 1w/0v; Router log '# All Wires Protected.' and '# All unprotected wires were deleted.'"
+    },
+    {
+      "capability": "default SPECCTRA violates 0.5 mm board edge",
+      "evidence": "phase4_close9c edgeA/fb2A: NET_F F.Cu x=0.55 mm, outer copper edge 0.45 mm; KiCad DRC 3 copper_edge_clearance"
+    },
+    {
+      "capability": "wire_area/via_area structure rules",
+      "evidence": "fb2B/edgeB2c: forced edge channel blocked (NET_F unrouted, DRC 0); legitimate detour still routed (edgeB2c unconnected 1, DRC 0)"
+    },
+    {
+      "capability": "independent signal boundary rect inset",
+      "evidence": "fb2C/fb2D: rectangle signal boundary inset 500/300; Router PCB Area 7.821e9/7.89236e9; DRC 0"
+    },
+    {
+      "capability": "rect edge keepout with local area clearance",
+      "evidence": "fb2E/ko_rule500/ko_rule200: keepout works; local clearance 500 vs 200 gives 0.9 vs 0.6 mm gap; DRC 0"
+    },
+    {
+      "capability": "area rules decoupled from wire-wire clearance",
+      "evidence": "clr2_base/clr2_area: NET_C detour geometry identical; wire clearance remains 0.2/0.5 rule untouched"
+    },
+    {
+      "capability": "strict net rule can block edge route",
+      "evidence": "ov500: DO rule net NET_F wire_area/via_area 500 blocked forced edge route; DRC 0"
+    },
+    {
+      "capability": "concave-corner boundary edge enforcement",
+      "evidence": "probe concave_A2: unconnected 2, KiCad DRC errors 3 ({'copper_edge_clearance': 3}), NET_F 3 wires/0 vias, NET_F min outer-copper edge 0.45 mm | probe concave_B2: unconnected 2, KiCad DRC errors 0 (none), NET_F 5 wires/2 vias, NET_F min outer-copper edge 0.5 mm; B2 uses a legal two-via B.Cu detour at 0.5 mm, DRC 0"
+    },
+    {
+      "capability": "discretized arc boundary edge enforcement",
+      "evidence": "probe arc_A4: unconnected 3, KiCad DRC errors 4 ({'copper_edge_clearance': 4}), NET_F 5 wires/0 vias, NET_F min outer-copper edge 0.4408 mm | probe arc_B4: unconnected 4, KiCad DRC errors 0 (none), NET_F 0 wires/0 vias, NET_F min outer-copper edge None mm; area500 blocks the tight edge channel"
+    },
+    {
+      "capability": "internal slot edge enforcement",
+      "evidence": "probe slot_A3: unconnected 5, KiCad DRC errors 3 ({'copper_edge_clearance': 3}), NET_F 5 wires/0 vias, NET_F min outer-copper edge 0.2 mm | probe slot_B3: unconnected 6, KiCad DRC errors 0 (none), NET_F 0 wires/0 vias, NET_F min outer-copper edge None mm; KiCad DSN exports the internal slot as a keepout polygon (not outer boundary)"
+    },
+    {
+      "capability": "bottom copper layer (SMD on B.Cu)",
+      "evidence": "probe layerB_A2: unconnected 3, KiCad DRC errors 3 ({'copper_edge_clearance': 3}), NET_F 3 wires/0 vias, NET_F min outer-copper edge 0.45 mm | probe layerB_B2: unconnected 4, KiCad DRC errors 0 (none), NET_F 0 wires/0 vias, NET_F min outer-copper edge None mm"
+    },
+    {
+      "capability": "F.Cu to B.Cu forced via transition near edge",
+      "evidence": "probe vialayer_A: unconnected 3, KiCad DRC errors 3 ({'copper_edge_clearance': 3}), NET_F 4 wires/1 vias, NET_F min outer-copper edge 0.45 mm | probe vialayer_B: unconnected 4, KiCad DRC errors 0 (none), NET_F 0 wires/0 vias, NET_F min outer-copper edge None mm; the via itself is interior (near-edge via is covered by viaedge probes)"
+    },
+    {
+      "capability": "0.3 mm trace width in forced edge channel",
+      "evidence": "probe width300_A3: unconnected 3, KiCad DRC errors 3 ({'copper_edge_clearance': 3}), NET_F 3 wires/0 vias, NET_F min outer-copper edge 0.45 mm | probe width300_B3: unconnected 4, KiCad DRC errors 0 (none), NET_F 0 wires/0 vias, NET_F min outer-copper edge None mm; SES matches 3000 units = 0.3 mm width"
+    },
+    {
+      "capability": "different via diameters near edge",
+      "evidence": "probe viaedge_800_A: unconnected 1, KiCad DRC errors 0 (none), NET_F 2 wires/1 vias, NET_F min outer-copper edge 0.55 mm; probe viaedge_800_B: unconnected 1, KiCad DRC errors 0 (none), NET_F 2 wires/1 vias, NET_F min outer-copper edge 0.55 mm; probe viaedge_1000_A: unconnected 1, KiCad DRC errors 1 ({'copper_edge_clearance': 1}), NET_F 2 wires/1 vias, NET_F min outer-copper edge 0.45 mm; probe viaedge_1000_B: unconnected 1, KiCad DRC errors 0 (none), NET_F 2 wires/1 vias, NET_F min outer-copper edge 0.85 mm"
+    },
+    {
+      "capability": "MCP encapsulation",
+      "evidence": "bridge/router_tools.py registers 3 read-only (reference_search, capability_matrix, verify_geometry) + 8 write tools in cadence_mcp.py; default launcher exposes no router write tools; guest E2E logs are archived under phase4_close9d_matrix_mcp"
+    }
+  ],
+  "shape_matrix": {
+    "concave_A2": {
+      "unconnected": 2,
+      "drc_errors": 3,
+      "drc_errors_by_type": {
+        "copper_edge_clearance": 3
+      },
+      "wires": 4,
+      "vias": 0,
+      "wires_by_net": {
+        "NET_B": 1,
+        "NET_F": 3
+      },
+      "vias_by_net": {},
+      "min_copper_to_edge_by_net_mm": {
+        "NET_B": 0.85,
+        "NET_F": 0.45
+      },
+      "min_copper_to_edge_by_layer_mm": {
+        "F.Cu": 0.45
+      },
+      "net_f_wires": [
+        [
+          "F.Cu",
+          35.0,
+          80.0,
+          69.45,
+          80.0,
+          0.2
+        ],
+        [
+          "F.Cu",
+          69.45,
+          25.0,
+          105.0,
+          25.0,
+          0.2
+        ],
+        [
+          "F.Cu",
+          69.45,
+          80.0,
+          69.45,
+          25.0,
+          0.2
+        ]
+      ],
+      "net_f_vias": [],
+      "fixture": {
+        "board": "concave",
+        "area": null,
+        "width": null,
+        "via_dia": null,
+        "wires": [
+          [
+            "NET_B",
+            "F.Cu",
+            200,
+            950,
+            -52000,
+            69050,
+            -52000,
+            "fix"
+          ]
+        ]
+      }
+    },
+    "concave_B2": {
+      "unconnected": 2,
+      "drc_errors": 0,
+      "drc_errors_by_type": {},
+      "wires": 6,
+      "vias": 2,
+      "wires_by_net": {
+        "NET_B": 1,
+        "NET_F": 5
+      },
+      "vias_by_net": {
+        "NET_F": 2
+      },
+      "min_copper_to_edge_by_net_mm": {
+        "NET_B": 0.85,
+        "NET_F": 0.5
+      },
+      "min_copper_to_edge_by_layer_mm": {
+        "B.Cu": 0.5,
+        "F.Cu": 0.7,
+        "VIA": 0.5
+      },
+      "net_f_wires": [
+        [
+          "B.Cu",
+          69.2,
+          79.4,
+          69.2,
+          80.0,
+          0.2
+        ],
+        [
+          "B.Cu",
+          69.4,
+          25.0,
+          69.4,
+          79.4,
+          0.2
+        ],
+        [
+          "B.Cu",
+          69.4,
+          79.4,
+          69.2,
+          79.4,
+          0.2
+        ],
+        [
+          "F.Cu",
+          69.2,
+          80.0,
+          35.0,
+          80.0,
+          0.2
+        ],
+        [
+          "F.Cu",
+          69.4,
+          25.0,
+          105.0,
+          25.0,
+          0.2
+        ]
+      ],
+      "net_f_vias": [
+        [
+          69.2,
+          80.0,
+          0.6,
+          0.3
+        ],
+        [
+          69.4,
+          25.0,
+          0.6,
+          0.3
+        ]
+      ],
+      "fixture": {
+        "board": "concave",
+        "area": 500,
+        "width": null,
+        "via_dia": null,
+        "wires": [
+          [
+            "NET_B",
+            "F.Cu",
+            200,
+            950,
+            -52000,
+            69050,
+            -52000,
+            "fix"
+          ]
+        ]
+      }
+    },
+    "arc_A4": {
+      "unconnected": 3,
+      "drc_errors": 4,
+      "drc_errors_by_type": {
+        "copper_edge_clearance": 4
+      },
+      "wires": 7,
+      "vias": 0,
+      "wires_by_net": {
+        "NET_B": 2,
+        "NET_F": 5
+      },
+      "vias_by_net": {},
+      "min_copper_to_edge_by_net_mm": {
+        "NET_B": 0.85,
+        "NET_F": 0.4408
+      },
+      "min_copper_to_edge_by_layer_mm": {
+        "B.Cu": 0.85,
+        "F.Cu": 0.4408
+      },
+      "net_f_wires": [
+        [
+          "F.Cu",
+          95.0,
+          42.2,
+          95.0,
+          35.0,
+          0.2
+        ],
+        [
+          "F.Cu",
+          95.0,
+          48.1736,
+          114.25,
+          48.1736,
+          0.2
+        ],
+        [
+          "F.Cu",
+          95.0,
+          55.0,
+          95.0,
+          48.1736,
+          0.2
+        ],
+        [
+          "F.Cu",
+          114.25,
+          42.2,
+          95.0,
+          42.2,
+          0.2
+        ],
+        [
+          "F.Cu",
+          114.25,
+          48.1736,
+          114.25,
+          42.2,
+          0.2
+        ]
+      ],
+      "net_f_vias": [],
+      "fixture": {
+        "board": "arc",
+        "area": null,
+        "width": null,
+        "via_dia": null,
+        "wires": [
+          [
+            "NET_B",
+            "B.Cu",
+            200,
+            950,
+            -45000,
+            113850,
+            -45000,
+            "fix"
+          ],
+          [
+            "NET_B",
+            "F.Cu",
+            200,
+            950,
+            -45000,
+            113850,
+            -45000,
+            "fix"
+          ]
+        ]
+      }
+    },
+    "arc_B4": {
+      "unconnected": 4,
+      "drc_errors": 0,
+      "drc_errors_by_type": {},
+      "wires": 2,
+      "vias": 0,
+      "wires_by_net": {
+        "NET_B": 2
+      },
+      "vias_by_net": {},
+      "min_copper_to_edge_by_net_mm": {
+        "NET_B": 0.85
+      },
+      "min_copper_to_edge_by_layer_mm": {
+        "B.Cu": 0.85,
+        "F.Cu": 0.85
+      },
+      "net_f_wires": [],
+      "net_f_vias": [],
+      "fixture": {
+        "board": "arc",
+        "area": 500,
+        "width": null,
+        "via_dia": null,
+        "wires": [
+          [
+            "NET_B",
+            "B.Cu",
+            200,
+            950,
+            -45000,
+            113850,
+            -45000,
+            "fix"
+          ],
+          [
+            "NET_B",
+            "F.Cu",
+            200,
+            950,
+            -45000,
+            113850,
+            -45000,
+            "fix"
+          ]
+        ]
+      }
+    },
+    "slot_A3": {
+      "unconnected": 5,
+      "drc_errors": 3,
+      "drc_errors_by_type": {
+        "copper_edge_clearance": 3
+      },
+      "wires": 9,
+      "vias": 0,
+      "wires_by_net": {
+        "NET_B": 4,
+        "NET_F": 5
+      },
+      "vias_by_net": {},
+      "min_copper_to_edge_by_net_mm": {
+        "NET_B": 0.85,
+        "NET_F": 0.2
+      },
+      "min_copper_to_edge_by_layer_mm": {
+        "B.Cu": 0.85,
+        "F.Cu": 0.2
+      },
+      "net_f_wires": [
+        [
+          "F.Cu",
+          39.7,
+          15.7,
+          39.7,
+          64.3,
+          0.2
+        ],
+        [
+          "F.Cu",
+          39.7,
+          64.3,
+          40.0,
+          64.3,
+          0.2
+        ],
+        [
+          "F.Cu",
+          40.0,
+          15.0,
+          40.0,
+          15.7,
+          0.2
+        ],
+        [
+          "F.Cu",
+          40.0,
+          15.7,
+          39.7,
+          15.7,
+          0.2
+        ],
+        [
+          "F.Cu",
+          40.0,
+          64.3,
+          40.0,
+          65.0,
+          0.2
+        ]
+      ],
+      "net_f_vias": [],
+      "fixture": {
+        "board": "slot",
+        "area": null,
+        "width": null,
+        "via_dia": null,
+        "wires": [
+          [
+            "NET_B",
+            "F.Cu",
+            200,
+            950,
+            -40000,
+            39050,
+            -40000,
+            "fix"
+          ],
+          [
+            "NET_B",
+            "F.Cu",
+            200,
+            60950,
+            -40000,
+            99050,
+            -40000,
+            "fix"
+          ],
+          [
+            "NET_B",
+            "B.Cu",
+            200,
+            950,
+            -40000,
+            39050,
+            -40000,
+            "fix"
+          ],
+          [
+            "NET_B",
+            "B.Cu",
+            200,
+            60950,
+            -40000,
+            99050,
+            -40000,
+            "fix"
+          ]
+        ]
+      }
+    },
+    "slot_B3": {
+      "unconnected": 6,
+      "drc_errors": 0,
+      "drc_errors_by_type": {},
+      "wires": 4,
+      "vias": 0,
+      "wires_by_net": {
+        "NET_B": 4
+      },
+      "vias_by_net": {},
+      "min_copper_to_edge_by_net_mm": {
+        "NET_B": 0.85
+      },
+      "min_copper_to_edge_by_layer_mm": {
+        "B.Cu": 0.85,
+        "F.Cu": 0.85
+      },
+      "net_f_wires": [],
+      "net_f_vias": [],
+      "fixture": {
+        "board": "slot",
+        "area": 500,
+        "width": null,
+        "via_dia": null,
+        "wires": [
+          [
+            "NET_B",
+            "F.Cu",
+            200,
+            950,
+            -40000,
+            39050,
+            -40000,
+            "fix"
+          ],
+          [
+            "NET_B",
+            "F.Cu",
+            200,
+            60950,
+            -40000,
+            99050,
+            -40000,
+            "fix"
+          ],
+          [
+            "NET_B",
+            "B.Cu",
+            200,
+            950,
+            -40000,
+            39050,
+            -40000,
+            "fix"
+          ],
+          [
+            "NET_B",
+            "B.Cu",
+            200,
+            60950,
+            -40000,
+            99050,
+            -40000,
+            "fix"
+          ]
+        ]
+      }
+    },
+    "layerB_A2": {
+      "unconnected": 3,
+      "drc_errors": 3,
+      "drc_errors_by_type": {
+        "copper_edge_clearance": 3
+      },
+      "wires": 5,
+      "vias": 0,
+      "wires_by_net": {
+        "NET_B": 2,
+        "NET_F": 3
+      },
+      "vias_by_net": {},
+      "min_copper_to_edge_by_net_mm": {
+        "NET_B": 0.85,
+        "NET_F": 0.45
+      },
+      "min_copper_to_edge_by_layer_mm": {
+        "B.Cu": 0.45,
+        "F.Cu": 0.85
+      },
+      "net_f_wires": [
+        [
+          "B.Cu",
+          0.55,
+          30.0,
+          0.55,
+          50.0,
+          0.2
+        ],
+        [
+          "B.Cu",
+          0.55,
+          50.0,
+          5.0,
+          50.0,
+          0.2
+        ],
+        [
+          "B.Cu",
+          5.0,
+          30.0,
+          0.55,
+          30.0,
+          0.2
+        ]
+      ],
+      "net_f_vias": [],
+      "fixture": {
+        "board": "layerB",
+        "area": null,
+        "width": null,
+        "via_dia": null,
+        "wires": [
+          [
+            "NET_B",
+            "F.Cu",
+            200,
+            950,
+            -40000,
+            99050,
+            -40000,
+            "fix"
+          ],
+          [
+            "NET_B",
+            "B.Cu",
+            200,
+            950,
+            -40000,
+            99050,
+            -40000,
+            "fix"
+          ]
+        ]
+      }
+    },
+    "layerB_B2": {
+      "unconnected": 4,
+      "drc_errors": 0,
+      "drc_errors_by_type": {},
+      "wires": 2,
+      "vias": 0,
+      "wires_by_net": {
+        "NET_B": 2
+      },
+      "vias_by_net": {},
+      "min_copper_to_edge_by_net_mm": {
+        "NET_B": 0.85
+      },
+      "min_copper_to_edge_by_layer_mm": {
+        "B.Cu": 0.85,
+        "F.Cu": 0.85
+      },
+      "net_f_wires": [],
+      "net_f_vias": [],
+      "fixture": {
+        "board": "layerB",
+        "area": 500,
+        "width": null,
+        "via_dia": null,
+        "wires": [
+          [
+            "NET_B",
+            "F.Cu",
+            200,
+            950,
+            -40000,
+            99050,
+            -40000,
+            "fix"
+          ],
+          [
+            "NET_B",
+            "B.Cu",
+            200,
+            950,
+            -40000,
+            99050,
+            -40000,
+            "fix"
+          ]
+        ]
+      }
+    },
+    "vialayer_A": {
+      "unconnected": 3,
+      "drc_errors": 3,
+      "drc_errors_by_type": {
+        "copper_edge_clearance": 3
+      },
+      "wires": 6,
+      "vias": 1,
+      "wires_by_net": {
+        "NET_B": 2,
+        "NET_F": 4
+      },
+      "vias_by_net": {
+        "NET_F": 1
+      },
+      "min_copper_to_edge_by_net_mm": {
+        "NET_B": 0.85,
+        "NET_F": 0.45
+      },
+      "min_copper_to_edge_by_layer_mm": {
+        "B.Cu": 0.45,
+        "F.Cu": 0.85,
+        "VIA": 4.7
+      },
+      "net_f_wires": [
+        [
+          "B.Cu",
+          0.55,
+          35.0,
+          0.55,
+          50.0,
+          0.2
+        ],
+        [
+          "B.Cu",
+          0.55,
+          50.0,
+          5.0,
+          50.0,
+          0.2
+        ],
+        [
+          "B.Cu",
+          5.0,
+          35.0,
+          0.55,
+          35.0,
+          0.2
+        ],
+        [
+          "F.Cu",
+          5.0,
+          35.0,
+          5.0,
+          30.0,
+          0.2
+        ]
+      ],
+      "net_f_vias": [
+        [
+          5.0,
+          35.0,
+          0.6,
+          0.3
+        ]
+      ],
+      "fixture": {
+        "board": "vialayer",
+        "area": null,
+        "width": null,
+        "via_dia": null,
+        "wires": [
+          [
+            "NET_B",
+            "F.Cu",
+            200,
+            950,
+            -40000,
+            99050,
+            -40000,
+            "fix"
+          ],
+          [
+            "NET_B",
+            "B.Cu",
+            200,
+            950,
+            -40000,
+            99050,
+            -40000,
+            "fix"
+          ]
+        ]
+      }
+    },
+    "vialayer_B": {
+      "unconnected": 4,
+      "drc_errors": 0,
+      "drc_errors_by_type": {},
+      "wires": 2,
+      "vias": 0,
+      "wires_by_net": {
+        "NET_B": 2
+      },
+      "vias_by_net": {},
+      "min_copper_to_edge_by_net_mm": {
+        "NET_B": 0.85
+      },
+      "min_copper_to_edge_by_layer_mm": {
+        "B.Cu": 0.85,
+        "F.Cu": 0.85
+      },
+      "net_f_wires": [],
+      "net_f_vias": [],
+      "fixture": {
+        "board": "vialayer",
+        "area": 500,
+        "width": null,
+        "via_dia": null,
+        "wires": [
+          [
+            "NET_B",
+            "F.Cu",
+            200,
+            950,
+            -40000,
+            99050,
+            -40000,
+            "fix"
+          ],
+          [
+            "NET_B",
+            "B.Cu",
+            200,
+            950,
+            -40000,
+            99050,
+            -40000,
+            "fix"
+          ]
+        ]
+      }
+    },
+    "width300_A3": {
+      "unconnected": 3,
+      "drc_errors": 3,
+      "drc_errors_by_type": {
+        "copper_edge_clearance": 3
+      },
+      "wires": 5,
+      "vias": 0,
+      "wires_by_net": {
+        "NET_B": 2,
+        "NET_F": 3
+      },
+      "vias_by_net": {},
+      "min_copper_to_edge_by_net_mm": {
+        "NET_B": 0.85,
+        "NET_F": 0.45
+      },
+      "min_copper_to_edge_by_layer_mm": {
+        "B.Cu": 0.85,
+        "F.Cu": 0.45
+      },
+      "net_f_wires": [
+        [
+          "F.Cu",
+          0.6,
+          30.0,
+          5.0,
+          30.0,
+          0.3
+        ],
+        [
+          "F.Cu",
+          0.6,
+          50.0,
+          0.6,
+          30.0,
+          0.3
+        ],
+        [
+          "F.Cu",
+          5.0,
+          50.0,
+          0.6,
+          50.0,
+          0.3
+        ]
+      ],
+      "net_f_vias": [],
+      "fixture": {
+        "board": "width",
+        "area": null,
+        "width": 300,
+        "via_dia": null,
+        "wires": [
+          [
+            "NET_B",
+            "F.Cu",
+            200,
+            1050,
+            -40000,
+            99050,
+            -40000,
+            "fix"
+          ],
+          [
+            "NET_B",
+            "B.Cu",
+            200,
+            1050,
+            -40000,
+            99050,
+            -40000,
+            "fix"
+          ]
+        ]
+      }
+    },
+    "width300_B3": {
+      "unconnected": 4,
+      "drc_errors": 0,
+      "drc_errors_by_type": {},
+      "wires": 2,
+      "vias": 0,
+      "wires_by_net": {
+        "NET_B": 2
+      },
+      "vias_by_net": {},
+      "min_copper_to_edge_by_net_mm": {
+        "NET_B": 0.85
+      },
+      "min_copper_to_edge_by_layer_mm": {
+        "B.Cu": 0.85,
+        "F.Cu": 0.85
+      },
+      "net_f_wires": [],
+      "net_f_vias": [],
+      "fixture": {
+        "board": "width",
+        "area": 500,
+        "width": 300,
+        "via_dia": null,
+        "wires": [
+          [
+            "NET_B",
+            "F.Cu",
+            200,
+            1050,
+            -40000,
+            99050,
+            -40000,
+            "fix"
+          ],
+          [
+            "NET_B",
+            "B.Cu",
+            200,
+            1050,
+            -40000,
+            99050,
+            -40000,
+            "fix"
+          ]
+        ]
+      }
+    },
+    "viaedge_800_A": {
+      "unconnected": 1,
+      "drc_errors": 0,
+      "drc_errors_by_type": {},
+      "wires": 2,
+      "vias": 1,
+      "wires_by_net": {
+        "NET_F": 2
+      },
+      "vias_by_net": {
+        "NET_F": 1
+      },
+      "min_copper_to_edge_by_net_mm": {
+        "NET_F": 0.55
+      },
+      "min_copper_to_edge_by_layer_mm": {
+        "B.Cu": 0.85,
+        "F.Cu": 0.85,
+        "VIA": 0.55
+      },
+      "net_f_wires": [
+        [
+          "B.Cu",
+          0.95,
+          29.0,
+          0.95,
+          30.0,
+          0.2
+        ],
+        [
+          "F.Cu",
+          0.95,
+          29.0,
+          0.95,
+          30.0,
+          0.2
+        ]
+      ],
+      "net_f_vias": [
+        [
+          0.95,
+          29.0,
+          0.8,
+          0.4
+        ]
+      ],
+      "fixture": {
+        "board": "viaedge",
+        "area": null,
+        "width": null,
+        "via_dia": 800,
+        "wires": []
+      }
+    },
+    "viaedge_800_B": {
+      "unconnected": 1,
+      "drc_errors": 0,
+      "drc_errors_by_type": {},
+      "wires": 2,
+      "vias": 1,
+      "wires_by_net": {
+        "NET_F": 2
+      },
+      "vias_by_net": {
+        "NET_F": 1
+      },
+      "min_copper_to_edge_by_net_mm": {
+        "NET_F": 0.55
+      },
+      "min_copper_to_edge_by_layer_mm": {
+        "B.Cu": 0.85,
+        "F.Cu": 0.85,
+        "VIA": 0.55
+      },
+      "net_f_wires": [
+        [
+          "B.Cu",
+          0.95,
+          29.0,
+          0.95,
+          30.0,
+          0.2
+        ],
+        [
+          "F.Cu",
+          0.95,
+          29.0,
+          0.95,
+          30.0,
+          0.2
+        ]
+      ],
+      "net_f_vias": [
+        [
+          0.95,
+          29.0,
+          0.8,
+          0.4
+        ]
+      ],
+      "fixture": {
+        "board": "viaedge",
+        "area": 500,
+        "width": null,
+        "via_dia": 800,
+        "wires": []
+      }
+    },
+    "viaedge_1000_A": {
+      "unconnected": 1,
+      "drc_errors": 1,
+      "drc_errors_by_type": {
+        "copper_edge_clearance": 1
+      },
+      "wires": 2,
+      "vias": 1,
+      "wires_by_net": {
+        "NET_F": 2
+      },
+      "vias_by_net": {
+        "NET_F": 1
+      },
+      "min_copper_to_edge_by_net_mm": {
+        "NET_F": 0.45
+      },
+      "min_copper_to_edge_by_layer_mm": {
+        "B.Cu": 0.85,
+        "F.Cu": 0.85,
+        "VIA": 0.45
+      },
+      "net_f_wires": [
+        [
+          "B.Cu",
+          0.95,
+          28.9,
+          0.95,
+          30.0,
+          0.2
+        ],
+        [
+          "F.Cu",
+          0.95,
+          28.9,
+          0.95,
+          30.0,
+          0.2
+        ]
+      ],
+      "net_f_vias": [
+        [
+          0.95,
+          28.9,
+          1.0,
+          0.5
+        ]
+      ],
+      "fixture": {
+        "board": "viaedge",
+        "area": null,
+        "width": null,
+        "via_dia": 1000,
+        "wires": []
+      }
+    },
+    "viaedge_1000_B": {
+      "unconnected": 1,
+      "drc_errors": 0,
+      "drc_errors_by_type": {},
+      "wires": 2,
+      "vias": 1,
+      "wires_by_net": {
+        "NET_F": 2
+      },
+      "vias_by_net": {
+        "NET_F": 1
+      },
+      "min_copper_to_edge_by_net_mm": {
+        "NET_F": 0.85
+      },
+      "min_copper_to_edge_by_layer_mm": {
+        "B.Cu": 0.85,
+        "F.Cu": 0.85,
+        "VIA": 1.55
+      },
+      "net_f_wires": [
+        [
+          "B.Cu",
+          2.05,
+          30.0,
+          0.95,
+          30.0,
+          0.2
+        ],
+        [
+          "F.Cu",
+          2.05,
+          30.0,
+          0.95,
+          30.0,
+          0.2
+        ]
+      ],
+      "net_f_vias": [
+        [
+          2.05,
+          30.0,
+          1.0,
+          0.5
+        ]
+      ],
+      "fixture": {
+        "board": "viaedge",
+        "area": 500,
+        "width": null,
+        "via_dia": 1000,
+        "wires": []
+      }
+    }
+  },
+  "not_tested": [
+    "real R02 board native delete/reroute global testing (never run on formal project; earlier R02 specctra evidence remains partial: best 1 unconnected/0 DRC or 0 unconnected with crossing/short errors)",
+    "net-level rule loosening overriding stricter PCB rule (ov200 not reproduced; not a basis for relaxation)",
+    "signal boundary path/signal boundary + clearance stacking on irregular outlines; only rectangular rect signal boundary verified",
+    "edge keepout/signal boundary helpers on non-rectangular boundary (router_set_signal_boundary / router_generate_edge_keepout compute bbox/rect only: rectangular boundary verified only)",
+    "4-layer or inner-layer edge behavior; via diameters beyond 0.8/1.0 mm; inner-layer via shapes",
+    "concave/arc/slot edge keepout or signal-boundary forms (only wire_area/via_area tested on these shapes)",
+    "KiCad DRC execution on guest (guest has no KiCad); DRC evidence is host KiCad 10.0",
+    "full R02 closure under original rules; release_granted stays false"
+  ],
+  "fallback": [
+    "existing structured DSN delete/rip-up remains available",
+    "existing temporary boundary inset fallback remains available",
+    "new router_* tools operate on isolated DSN copies and do not replace existing interfaces"
+  ]
+}

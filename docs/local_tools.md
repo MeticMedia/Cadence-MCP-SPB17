@@ -78,6 +78,45 @@ saving tools. `tools/list` carries `readOnlyHint` / `destructiveHint` annotation
   output directory. The outline-subclass warning (SPMHA2-1188) is answered
   with Yes by the desktop-session helper.
 
+## SPECCTRA Router 25.1 tools (local addition)
+
+Added for the SPB 25.1 guest (`C:/SoftWare/Cadence/SPB_25.1/tools/bin/32bit/specctra.exe`).
+They run headlessly (`t.dsn -do r.do -nog -quit -o r.out -s p.sts`) and work only on an
+explicit input copy inside a fresh attempt directory under `CADENCE_ROUTER_ALLOW_ROOTS`
+(default `C:/PCB`); the input DSN is never edited in place and no formal project is touched.
+All results carry `release_granted=false`; original design rules (0.2 mm width / 0.5 mm board
+edge) are not relaxed.
+
+| Tool | Class | Guest side effect |
+|---|---|---|
+| `router_reference_search(query?, command?, limit?)` | read | none; searches bundled `bridge/router_reference.json` (PDF page citations) |
+| `router_capability_matrix(section?)` | read | none; returns verified / NOT_TESTED matrix |
+| `router_verify_geometry(dsn_path, ses_path, baseline_dsn_path?, exclude_nets?, drc_json_path?)` | read | none; pure-Python DSN/SES geometry metrics, outer copper edge distance, non-target diffs |
+| `router_select_nets(dsn_path, nets, route_passes?, clean_passes?, work_dir?)` (`--allow-write`) | write | new attempt dir: `select net <nets>; route; clean; write session` |
+| `router_protect_nets(dsn_path, nets, run_router?, work_dir?)` (`--allow-write`) | write | new isolated DSN copy with `(type protect)`; optional protect-all session |
+| `router_unprotect_nets(dsn_path, nets, work_dir?)` (`--allow-write`) | write | new isolated DSN copy with `(type normal)` for target nets |
+| `router_unroute_nets(dsn_path, nets, work_dir?)` (`--allow-write`) | write | new attempt dir: normalize targets, `protect all wires; unprotect net; delete all wires` |
+| `router_reroute_nets(dsn_path, nets, route_passes?, clean_passes?, work_dir?)` (`--allow-write`) | write | new attempt dir: unroute targets then `select net <nets>; route; clean` |
+| `router_set_area_clearance(dsn_path, clearance_um, types?, work_dir?)` (`--allow-write`) | write | new isolated DSN copy adding structure `wire_area`/`via_area` clearance |
+| `router_set_signal_boundary(dsn_path, inset_um?, rect_um?, work_dir?)` (`--allow-write`) | write | new isolated DSN copy adding `(boundary (rect signal ...))`; rectangular boundary only |
+| `router_generate_edge_keepout(dsn_path, clearance_um?, edges?, work_dir?)` (`--allow-write`) | write | new isolated DSN copy adding edge keepout strips; rectangular boundary only |
+
+Behaviour notes:
+
+- **No KiCad on the guest.** `router_verify_geometry` is pure Python (DSN/SES S-expression
+  parsing, polygon distance, non-target geometry comparison). It can fold in an existing
+  KiCad DRC JSON via `drc_json_path`, but it does not run KiCad and never reports DRC as run
+  when no JSON is supplied.
+- **DSN/SES unit scales differ.** KiCad exports DSN in `(unit um)` (1 unit = 1 um) and SES in
+  `(resolution um 10)` (10 units per um, coordinate / 10 = um). The verifier parses each
+  header instead of assuming one scale.
+- **Original fallbacks retained.** DSN-surgery delete/rip-up and the temporary boundary inset
+  fallback remain available; the new tools sit on top rather than replacing them.
+- **Verified scope is narrow.** See `router_capability_matrix` (isolated minboard and shape
+  fixtures: straight edge, concave corner, discretized arc edge, internal slot, bottom layer,
+  forced via transition, 0.3 mm width, 0.8/1.0 mm via diameters near edge). Real R02 board,
+  irregular signal-boundary paths and net-level rule loosening are NOT_TESTED.
+
 ## Limits
 
 - No batch/headless run; all tools need the interactive Capture and Allegro

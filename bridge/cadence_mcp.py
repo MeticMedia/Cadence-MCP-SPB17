@@ -55,6 +55,10 @@ from bridge.allegro.allegro_client import (  # noqa: E402
     AllegroBridge,
     AllegroBridgeError,
 )
+from bridge.router_tools import (  # noqa: E402
+    ROUTER_READ_TOOLS,
+    ROUTER_WRITE_TOOLS,
+)
 
 PROTOCOL_VERSION = "2024-11-05"
 SERVER_INFO = {"name": "cadence-capture", "version": "0.1.0"}
@@ -1205,6 +1209,7 @@ READ_TOOLS["allegro_layout_audit"] = (
     "whose body extents overlap. Bounding-box candidates only; no DRC is run.",
     {"type": "object", "properties": {}},
 )
+READ_TOOLS.update(ROUTER_READ_TOOLS)
 
 WRITE_TOOLS: dict[str, tuple[Callable[[dict], str], str, dict]] = {
     "capture_set_part_property": (
@@ -1298,6 +1303,9 @@ WRITE_TOOLS: dict[str, tuple[Callable[[dict], str], str, dict]] = {
         },
     ),
 }
+
+
+WRITE_TOOLS.update(ROUTER_WRITE_TOOLS)
 
 
 def build_tools(allow_write: bool) -> dict:

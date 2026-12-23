@@ -1,0 +1,826 @@
+{
+  "docs": [
+    {
+      "file": "specctra.pdf",
+      "description": "SPECCTRA Design Language Reference (May 2000, product v10.0)",
+      "pages": 220
+    },
+    {
+      "file": "tutorial.pdf",
+      "description": "SPECCTRA Tutorial",
+      "pages": 204
+    },
+    {
+      "file": "sp_do.pdf",
+      "description": "ICU 2004 SPECCTRA do-file presentation (Hugh Allen, CopperCAD)",
+      "pages": 45
+    }
+  ],
+  "commands": {
+    "delete": [
+      {
+        "file": "tutorial.pdf",
+        "page": 147,
+        "snippets": [
+          "delete all wires",
+          "A message popup prompts you to confirm"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 153,
+        "snippets": [
+          "delete all wires"
+        ]
+      },
+      {
+        "file": "sp_do.pdf",
+        "page": 34,
+        "snippets": [
+          "unsel all routing",
+          "write wire",
+          "delete all wires",
+          "route 25",
+          "clean 2"
+        ]
+      },
+      {
+        "file": "sp_do.pdf",
+        "page": 35,
+        "snippets": [
+          "protect",
+          "delete all wires"
+        ]
+      },
+      {
+        "file": "sp_do.pdf",
+        "page": 38,
+        "snippets": [
+          "September 27, 2004",
+          "38",
+          "Making Specctra clear the last",
+          "“few crossing conflicts”",
+          "delete conflicts;  clean 2;  tax cross 0.6;  route 5 16",
+          "tax cross 1.4;  route 25 16"
+        ]
+      },
+      {
+        "file": "sp_do.pdf",
+        "page": 39,
+        "snippets": [
+          "September 27, 2004",
+          "39",
+          "Making Specctra clear the last",
+          "“few crossing conflicts”",
+          "if (unconntr1a_finish == unconntr1a_start && crossestr1a_finish >",
+          "crossestr1a_start && loop_it > 1)"
+        ]
+      }
+    ],
+    "protect": [
+      {
+        "file": "specctra.pdf",
+        "page": 143,
+        "snippets": [
+          "(type [fix | route | normal | protect])",
+          "A fix type wire cannot be altered in any way",
+          "A route type wire cannot be altered",
+          "A normal type wire can be deleted"
+        ]
+      },
+      {
+        "file": "specctra.pdf",
+        "page": 144,
+        "snippets": [
+          "A fix type via cannot be altered",
+          "A normal type via can be deleted",
+          "A protect type cannot be altered unless the user first unprotects"
+        ]
+      },
+      {
+        "file": "specctra.pdf",
+        "page": 168,
+        "snippets": [
+          "SPECCTRA® Design Language Reference",
+          "Sample Files",
+          "May 2000",
+          "168",
+          "Product Version 10.0",
+          "(net MEM-ADS#"
+        ]
+      },
+      {
+        "file": "specctra.pdf",
+        "page": 169,
+        "snippets": [
+          "SPECCTRA® Design Language Reference",
+          "Sample Files",
+          "May 2000",
+          "169",
+          "Product Version 10.0",
+          "(wire (path L1 80  65910 30000 66830 30000)"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 194,
+        "snippets": [
+          "use the protect command to prevent the autorouter from altering the wires"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 195,
+        "snippets": [
+          "protect selected",
+          "Protect All Selected Wires?"
+        ]
+      }
+    ],
+    "unprotect": [
+      {
+        "file": "specctra.pdf",
+        "page": 143,
+        "snippets": [
+          "(type [fix | route | normal | protect])",
+          "A fix type wire cannot be altered in any way",
+          "A route type wire cannot be altered",
+          "A normal type wire can be deleted"
+        ]
+      },
+      {
+        "file": "specctra.pdf",
+        "page": 144,
+        "snippets": [
+          "A fix type via cannot be altered",
+          "A normal type via can be deleted",
+          "A protect type cannot be altered unless the user first unprotects"
+        ]
+      },
+      {
+        "file": "sp_do.pdf",
+        "page": 34,
+        "snippets": [
+          "unsel all routing",
+          "write wire",
+          "delete all wires",
+          "route 25",
+          "clean 2"
+        ]
+      },
+      {
+        "file": "sp_do.pdf",
+        "page": 35,
+        "snippets": [
+          "protect",
+          "delete all wires"
+        ]
+      },
+      {
+        "file": "sp_do.pdf",
+        "page": 38,
+        "snippets": [
+          "September 27, 2004",
+          "38",
+          "Making Specctra clear the last",
+          "“few crossing conflicts”",
+          "delete conflicts;  clean 2;  tax cross 0.6;  route 5 16",
+          "tax cross 1.4;  route 25 16"
+        ]
+      },
+      {
+        "file": "sp_do.pdf",
+        "page": 39,
+        "snippets": [
+          "September 27, 2004",
+          "39",
+          "Making Specctra clear the last",
+          "“few crossing conflicts”",
+          "if (unconntr1a_finish == unconntr1a_start && crossestr1a_finish >",
+          "crossestr1a_start && loop_it > 1)"
+        ]
+      }
+    ],
+    "select": [
+      {
+        "file": "tutorial.pdf",
+        "page": 140,
+        "snippets": [
+          "rule pcb (clearance .008 (type smd_wire))",
+          "select net sig17",
+          "route 25"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 144,
+        "snippets": [
+          "144",
+          "Lesson 4",
+          "9. The report indicates that all vias are unselected for",
+          "routing except VIA35.",
+          "10. Close the report when you finish browsing.",
+          "11. Type quit in the command entry box to exit the"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 145,
+        "snippets": [
+          "select net <id>",
+          "unselect all routing"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 146,
+        "snippets": [
+          "unselect all routing",
+          "select net sig1 sig2",
+          "route 25"
+        ]
+      }
+    ],
+    "unselect": [
+      {
+        "file": "tutorial.pdf",
+        "page": 145,
+        "snippets": [
+          "select net <id>",
+          "unselect all routing"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 146,
+        "snippets": [
+          "unselect all routing",
+          "select net sig1 sig2",
+          "route 25"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 154,
+        "snippets": [
+          "154",
+          "Lesson 4",
+          "6. Type unselect all nets.",
+          "7. Type quit in the command entry box to exit the",
+          "autorouter.",
+          "Assigning rules to classes and groups"
+        ]
+      },
+      {
+        "file": "sp_do.pdf",
+        "page": 34,
+        "snippets": [
+          "unsel all routing",
+          "write wire",
+          "delete all wires",
+          "route 25",
+          "clean 2"
+        ]
+      },
+      {
+        "file": "sp_do.pdf",
+        "page": 35,
+        "snippets": [
+          "protect",
+          "delete all wires"
+        ]
+      },
+      {
+        "file": "sp_do.pdf",
+        "page": 38,
+        "snippets": [
+          "September 27, 2004",
+          "38",
+          "Making Specctra clear the last",
+          "“few crossing conflicts”",
+          "delete conflicts;  clean 2;  tax cross 0.6;  route 5 16",
+          "tax cross 1.4;  route 25 16"
+        ]
+      },
+      {
+        "file": "sp_do.pdf",
+        "page": 39,
+        "snippets": [
+          "September 27, 2004",
+          "39",
+          "Making Specctra clear the last",
+          "“few crossing conflicts”",
+          "if (unconntr1a_finish == unconntr1a_start && crossestr1a_finish >",
+          "crossestr1a_start && loop_it > 1)"
+        ]
+      }
+    ],
+    "fix": [
+      {
+        "file": "specctra.pdf",
+        "page": 143,
+        "snippets": [
+          "(type [fix | route | normal | protect])",
+          "A fix type wire cannot be altered in any way",
+          "A route type wire cannot be altered",
+          "A normal type wire can be deleted"
+        ]
+      },
+      {
+        "file": "specctra.pdf",
+        "page": 144,
+        "snippets": [
+          "A fix type via cannot be altered",
+          "A normal type via can be deleted",
+          "A protect type cannot be altered unless the user first unprotects"
+        ]
+      }
+    ],
+    "unfix": [
+      {
+        "file": "specctra.pdf",
+        "page": 143,
+        "snippets": [
+          "(type [fix | route | normal | protect])",
+          "A fix type wire cannot be altered in any way",
+          "A route type wire cannot be altered",
+          "A normal type wire can be deleted"
+        ]
+      },
+      {
+        "file": "specctra.pdf",
+        "page": 144,
+        "snippets": [
+          "A fix type via cannot be altered",
+          "A normal type via can be deleted",
+          "A protect type cannot be altered unless the user first unprotects"
+        ]
+      }
+    ],
+    "route": [
+      {
+        "file": "tutorial.pdf",
+        "page": 95,
+        "snippets": [
+          "Lesson 3",
+          "95",
+          "Command",
+          "What it does",
+          "bus",
+          "Routes pins that share the same X or Y"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 102,
+        "snippets": [
+          "102",
+          "Lesson 3",
+          "Understanding the general purpose routing commands",
+          "The general purpose autorouting commands are route and",
+          "clean. These commands can route and reroute all connections",
+          "in the design, except those routed by the bus command."
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 140,
+        "snippets": [
+          "rule pcb (clearance .008 (type smd_wire))",
+          "select net sig17",
+          "route 25"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 146,
+        "snippets": [
+          "unselect all routing",
+          "select net sig1 sig2",
+          "route 25"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 152,
+        "snippets": [
+          "152",
+          "Lesson 4",
+          "9. Type route 25.",
+          "Net sig1 is routed in daisy-chain fashion.",
+          "10. Type unselect all routing.",
+          "Routing Nets"
+        ]
+      },
+      {
+        "file": "sp_do.pdf",
+        "page": 34,
+        "snippets": [
+          "unsel all routing",
+          "write wire",
+          "delete all wires",
+          "route 25",
+          "clean 2"
+        ]
+      },
+      {
+        "file": "sp_do.pdf",
+        "page": 35,
+        "snippets": [
+          "protect",
+          "delete all wires"
+        ]
+      },
+      {
+        "file": "sp_do.pdf",
+        "page": 43,
+        "snippets": [
+          "September 27, 2004",
+          "43",
+          "“as short as possible”",
+          "“wringer” etc.",
+          "•",
+          "Making Specctra shorten up sloppy routing including silly hairpin"
+        ]
+      }
+    ],
+    "clean": [
+      {
+        "file": "tutorial.pdf",
+        "page": 95,
+        "snippets": [
+          "Lesson 3",
+          "95",
+          "Command",
+          "What it does",
+          "bus",
+          "Routes pins that share the same X or Y"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 98,
+        "snippets": [
+          "98",
+          "Lesson 3",
+          "12. Click OK.",
+          "The route command applies 25 routing passes. The",
+          "routing takes several minutes to complete.",
+          "13. Notice the yellow rectangles and diamond shapes that"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 103,
+        "snippets": [
+          "Lesson 3",
+          "103",
+          "Because costs change during a series of route passes, you must",
+          "specify a sufficient number of passes. After pass five, only",
+          "connections involved in conflicts are rerouted. If the wiring",
+          "completes before all passes are used, the extra passes are"
+        ]
+      },
+      {
+        "file": "sp_do.pdf",
+        "page": 34,
+        "snippets": [
+          "unsel all routing",
+          "write wire",
+          "delete all wires",
+          "route 25",
+          "clean 2"
+        ]
+      },
+      {
+        "file": "sp_do.pdf",
+        "page": 35,
+        "snippets": [
+          "protect",
+          "delete all wires"
+        ]
+      },
+      {
+        "file": "sp_do.pdf",
+        "page": 43,
+        "snippets": [
+          "September 27, 2004",
+          "43",
+          "“as short as possible”",
+          "“wringer” etc.",
+          "•",
+          "Making Specctra shorten up sloppy routing including silly hairpin"
+        ]
+      }
+    ],
+    "rule": [
+      {
+        "file": "specctra.pdf",
+        "page": 112,
+        "snippets": [
+          "<rule_descriptor>",
+          "<rule_descriptors>"
+        ]
+      },
+      {
+        "file": "specctra.pdf",
+        "page": 113,
+        "snippets": [
+          "SPECCTRA® Design Language Reference",
+          "Design Language Syntax",
+          "May 2000",
+          "113",
+          "Product Version 10.0",
+          "<rule_descriptors>"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 114,
+        "snippets": [
+          "Higher level rules always override lower level rules",
+          "Rules at the PCB level have the lowest precedence"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 115,
+        "snippets": [
+          "area",
+          "Keepout regions and PCB boundary",
+          "wire_smd"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 118,
+        "snippets": [
+          "basic.do",
+          "rule pcb (clearance 7 (type wire_wire))",
+          "write routes"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 139,
+        "snippets": [
+          "area_via",
+          "area_wire",
+          "Clearance rule between PCB boundary or keepouts and wires"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 140,
+        "snippets": [
+          "rule pcb (clearance .008 (type smd_wire))",
+          "select net sig17",
+          "route 25"
+        ]
+      }
+    ],
+    "unit": [
+      {
+        "file": "specctra.pdf",
+        "page": 135,
+        "snippets": [
+          "<unit_descriptor>"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 110,
+        "snippets": [
+          "110",
+          "Lesson 3",
+          "Post Routing Commands",
+          "Command",
+          "What it does",
+          "spread"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 118,
+        "snippets": [
+          "basic.do",
+          "rule pcb (clearance 7 (type wire_wire))",
+          "write routes"
+        ]
+      }
+    ],
+    "write": [
+      {
+        "file": "specctra.pdf",
+        "page": 83,
+        "snippets": [
+          "SPECCTRA® Design Language Reference",
+          "Design Language Syntax",
+          "May 2000",
+          "83",
+          "Product Version 10.0",
+          "constant"
+        ]
+      },
+      {
+        "file": "specctra.pdf",
+        "page": 116,
+        "snippets": [
+          "<session_id>",
+          "write session"
+        ]
+      },
+      {
+        "file": "specctra.pdf",
+        "page": 145,
+        "snippets": [
+          "SPECCTRA® Design Language Reference",
+          "Design Language Syntax",
+          "May 2000",
+          "145",
+          "Product Version 10.0",
+          "<wiring_descriptor>"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 42,
+        "snippets": [
+          "42",
+          "Lesson 1",
+          "When you click on this object",
+          "You get this information",
+          "Path coordinates",
+          "Width and layer location of the"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 118,
+        "snippets": [
+          "basic.do",
+          "rule pcb (clearance 7 (type wire_wire))",
+          "write routes"
+        ]
+      }
+    ],
+    "boundary": [
+      {
+        "file": "specctra.pdf",
+        "page": 13,
+        "snippets": [
+          "(boundary [{<path_descriptor>} | <rectangle_descriptor>] [<rule_descriptor>])",
+          "A boundary is considered as an area object type"
+        ]
+      },
+      {
+        "file": "specctra.pdf",
+        "page": 94,
+        "snippets": [
+          "(boundary (rect signal"
+        ]
+      },
+      {
+        "file": "specctra.pdf",
+        "page": 148,
+        "snippets": [
+          "(boundary (rect signal 6180 400 11000 3850))",
+          "(clear 16 (type wire_area))",
+          "(keepout (rect signal"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 147,
+        "snippets": [
+          "delete all wires",
+          "A message popup prompts you to confirm"
+        ]
+      }
+    ],
+    "keepout": [
+      {
+        "file": "specctra.pdf",
+        "page": 48,
+        "snippets": [
+          "<keepout_descriptor>"
+        ]
+      },
+      {
+        "file": "specctra.pdf",
+        "page": 49,
+        "snippets": [
+          "SPECCTRA® Design Language Reference",
+          "Design Language Syntax",
+          "May 2000",
+          "49",
+          "Product Version 10.0",
+          "The <id> is used only in the session ﬁle to record a deﬁned keepout area. If you do not assign"
+        ]
+      },
+      {
+        "file": "specctra.pdf",
+        "page": 50,
+        "snippets": [
+          "SPECCTRA® Design Language Reference",
+          "Design Language Syntax",
+          "May 2000",
+          "50",
+          "Product Version 10.0",
+          "A Sample Design With and Without Keepouts"
+        ]
+      },
+      {
+        "file": "specctra.pdf",
+        "page": 148,
+        "snippets": [
+          "(boundary (rect signal 6180 400 11000 3850))",
+          "(clear 16 (type wire_area))",
+          "(keepout (rect signal"
+        ]
+      }
+    ],
+    "clearance": [
+      {
+        "file": "specctra.pdf",
+        "page": 19,
+        "snippets": [
+          "(clearance <positive_dimension> [(type {<clearance_type>})])",
+          "<object_type>_<object_type>"
+        ]
+      },
+      {
+        "file": "specctra.pdf",
+        "page": 20,
+        "snippets": [
+          "SPECCTRA® Design Language Reference",
+          "Design Language Syntax",
+          "May 2000",
+          "20",
+          "Product Version 10.0",
+          "Via_via_same_net Clearance"
+        ]
+      },
+      {
+        "file": "specctra.pdf",
+        "page": 21,
+        "snippets": [
+          "SPECCTRA® Design Language Reference",
+          "Design Language Syntax",
+          "May 2000",
+          "21",
+          "Product Version 10.0",
+          "If a buried_via_gap is used, this value deﬁnes the clearance between buried vias that do"
+        ]
+      },
+      {
+        "file": "specctra.pdf",
+        "page": 148,
+        "snippets": [
+          "(boundary (rect signal 6180 400 11000 3850))",
+          "(clear 16 (type wire_area))",
+          "(keepout (rect signal"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 114,
+        "snippets": [
+          "Higher level rules always override lower level rules",
+          "Rules at the PCB level have the lowest precedence"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 115,
+        "snippets": [
+          "area",
+          "Keepout regions and PCB boundary",
+          "wire_smd"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 139,
+        "snippets": [
+          "area_via",
+          "area_wire",
+          "Clearance rule between PCB boundary or keepouts and wires"
+        ]
+      },
+      {
+        "file": "tutorial.pdf",
+        "page": 140,
+        "snippets": [
+          "rule pcb (clearance .008 (type smd_wire))",
+          "select net sig17",
+          "route 25"
+        ]
+      }
+    ]
+  },
+  "missing_local_docs": {
+    "spcmdref.pdf": "not found under guest C:/SoftWare/Cadence/SPB_25.1 (see guest_docs_search.txt, guest_docs_list.txt); doc/specctra contains only specctra.tgf, whose help links all point to $minDoc/FAQ_for_Accessing_Product_Documentation.html",
+    "note": "local reference evidence = specctra.pdf (Design Language Reference), tutorial.pdf, sp_do.pdf, and guest share/specctra/tutorial/{basic.do,alternat.do,readme.txt,*.dsn,*.w}"
+  }
+}
