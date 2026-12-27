@@ -89,13 +89,15 @@ procedure( aqSymbols()
 )
 
 ;; Nets with their pin counts.
+;; Counted with axlPinsOfNet, because a net object has no ->pins attribute
+;; (reported by ldejun, PR 2): reading it gave 0 for every net.
 ;; -> netName^pinCount | ...
 procedure( aqNets()
     let( (d recs)
         d = axlDBGetDesign()
         unless( d return("ERROR^no active design") )
         recs = foreach( mapcar n d->nets
-            aqJoin(list(n->name length(n->pins)))
+            aqJoin(list(n->name length(axlPinsOfNet(n 'pin))))
         )
         buildString(recs aqRS)
     )
