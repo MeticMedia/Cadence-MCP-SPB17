@@ -10,7 +10,8 @@ based phono preamplifier.
 
 ![One MCP server, cadence_mcp.py, holding a live TCP connection into each application: port 9020 into OrCAD Capture with read, place and save access, and port 9030 into Allegro PCB Editor with read and SKILL evaluation access.](docs/images/bridge-architecture.svg)
 
-**Both tools, one MCP server, 12 tools.** Capture supports read, property
+**Both tools, one MCP server: 12 tools by default, plus 2 write tools you opt
+into with `--allow-write`.** Capture supports read, property
 modification, part placement and save. Allegro supports read and arbitrary
 SKILL evaluation.
 
@@ -18,7 +19,7 @@ SKILL evaluation.
 
 | Path | Contents |
 |---|---|
-| `bridge/cadence_mcp.py` | **MCP server — exposes both tools (12 tools)** |
+| `bridge/cadence_mcp.py` | **MCP server — exposes both tools (12 by default, 14 with `--allow-write`)** |
 | `bridge/capture_bridge.py` | Client for Capture's TCL Communication Server |
 | `bridge/tcl/capBridgeQuery.tcl` | Capture queries + write support |
 | `bridge/tcl/capBridgeServer.tcl` | Loopback-only server start (see Security) |
