@@ -77,6 +77,22 @@ proc ::capBridge::_refDes { pInst pStatus } {
 }
 
 #---------------------------------------------------------------------------
+# _oneLine / _prop -- property text that is safe to return over the bridge.
+#
+# A reply is exactly one line. A property value containing a line break
+# splits its reply in two, and every later reply on that connection is then
+# off by one. Line breaks and tabs are folded to a space here; the value
+# stored in the design is not touched.
+#---------------------------------------------------------------------------
+proc ::capBridge::_oneLine { text } {
+    return [string map [list "\r\n" " " "\n" " " "\r" " " "\t" " "] $text]
+}
+
+proc ::capBridge::_prop { pInst propName } {
+    return [::capBridge::_oneLine [::pcbWorkflows::_getProp $pInst $propName]]
+}
+
+#---------------------------------------------------------------------------
 # ping -- liveness check that also proves the package is loaded.
 #---------------------------------------------------------------------------
 proc ::capBridge::ping { pList } {
@@ -160,9 +176,9 @@ proc ::capBridge::parts { pList } {
                         [::capBridge::_refDes $inst $lStatus] \
                         $schName \
                         $pgName \
-                        [::pcbWorkflows::_getProp $inst "Value"] \
-                        [::pcbWorkflows::_getProp $inst "PCB Footprint"] \
-                        [::pcbWorkflows::_getProp $inst "Part Number"]]
+                        [::capBridge::_prop $inst "Value"] \
+                        [::capBridge::_prop $inst "PCB Footprint"] \
+                        [::capBridge::_prop $inst "Part Number"]]
                     set inst [$iIter NextPartInst $lStatus]
                 }
                 ::pcbWorkflows::_deleteIter $iIter
@@ -216,11 +232,11 @@ proc ::capBridge::bomAudit { pList } {
                 while { $inst != $NULLOBJ } {
                     lappend rows [list \
                         [::capBridge::_refDes $inst $lStatus] \
-                        [::pcbWorkflows::_getProp $inst "Value"] \
-                        [::pcbWorkflows::_getProp $inst "PCB Footprint"] \
-                        [::pcbWorkflows::_getProp $inst "Part Number"] \
-                        [::pcbWorkflows::_getProp $inst "PART_NUMBER"] \
-                        [::pcbWorkflows::_getProp $inst "Manufacturer"]]
+                        [::capBridge::_prop $inst "Value"] \
+                        [::capBridge::_prop $inst "PCB Footprint"] \
+                        [::capBridge::_prop $inst "Part Number"] \
+                        [::capBridge::_prop $inst "PART_NUMBER"] \
+                        [::capBridge::_prop $inst "Manufacturer"]]
                     set inst [$iIter NextPartInst $lStatus]
                 }
                 ::pcbWorkflows::_deleteIter $iIter
@@ -322,8 +338,8 @@ proc ::capBridge::partProps { pList } {
                         set st [$pi NextEffectiveProp $nm $vl $ty $ed]
                         while { [$st OK] == 1 } {
                             lappend rows [list \
-                                [DboTclHelper_sGetConstCharPtr $nm] \
-                                [DboTclHelper_sGetConstCharPtr $vl]]
+                                [::capBridge::_oneLine [DboTclHelper_sGetConstCharPtr $nm]] \
+                                [::capBridge::_oneLine [DboTclHelper_sGetConstCharPtr $vl]]]
                             set st [$pi NextEffectiveProp $nm $vl $ty $ed]
                         }
                         ::pcbWorkflows::_deleteIter $pi
@@ -644,7 +660,7 @@ proc ::capBridge::setPartProp { pList } {
     set inst [::capBridge::_findPart $refdes $lStatus]
     if { $inst eq "" } { return [::capBridge::_err "no part with refdes '$refdes'"] }
 
-    set old [::pcbWorkflows::_getProp $inst $prop]
+    set old [::capBridge::_prop $inst $prop]
 
     set ok 0
     set rc [catch {
@@ -657,7 +673,7 @@ proc ::capBridge::setPartProp { pList } {
     if { $rc != 0 } { return [::capBridge::_err "setPartProp: $failed"] }
     if { $ok != 1 }  { return [::capBridge::_err "setPartProp: SetEffectivePropStringValue rejected '$prop'='$val' on $refdes"] }
 
-    set now [::pcbWorkflows::_getProp $inst $prop]
+    set now [::capBridge::_prop $inst $prop]
     return [list OK $refdes $prop $old $now]
 }
 
@@ -668,7 +684,7 @@ proc ::capBridge::getPartProp { pList } {
     set lStatus [DboState]
     set inst [::capBridge::_findPart $refdes $lStatus]
     if { $inst eq "" } { return [::capBridge::_err "no part with refdes '$refdes'"] }
-    return [list OK $refdes $prop [::pcbWorkflows::_getProp $inst $prop]]
+    return [list OK $refdes $prop [::capBridge::_prop $inst $prop]]
 }
 
 # saveDesign -- persist the active design to disk.
