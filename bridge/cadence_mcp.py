@@ -239,7 +239,12 @@ def t_save_design(_: dict) -> str:
     els = parse_tcl_list(SESSION.get().call("::capBridge::saveDesign"))
     if els and els[0] == "ERROR":
         return f"ERROR: {' '.join(els[1:])}"
-    return f"Saved design {els[2] if len(els) > 2 else ''}."
+    mark = els[3] if len(els) > 3 else "not marked"
+    return (
+        f"Saved design {els[2] if len(els) > 2 else ''} (objects {mark} for save).\n"
+        f"Property edits are not proven to persist: check the file on disk before "
+        f"relying on them (docs/capture_api_notes.md section 5)."
+    )
 
 
 # --------------------------------------------------------------------------

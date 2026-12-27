@@ -673,7 +673,13 @@ proc ::capBridge::getPartProp { pList } {
 
 # saveDesign -- persist the active design to disk.
 # Pattern: $session SaveDesign $design  (capAnnotateHBlockPageNumber.tcl:211)
-# Returns {OK saved <designName>}.
+#
+# SaveDesign alone loses property edits on reopen (docs/capture_api_notes.md
+# section 5). Marking every object for save first is a candidate fix that has
+# NOT been confirmed on disk here. If the marking call is missing or fails,
+# the save still runs and the reply says so.
+# Returns {OK saved <designName> marked} or
+#         {OK saved <designName> {not marked: <reason>}}.
 proc ::capBridge::saveDesign { pList } {
     set d [::pcbWorkflows::_getActiveDesign]
     if { $d eq "NULL" } { return [::capBridge::_err "no active design"] }
@@ -681,10 +687,14 @@ proc ::capBridge::saveDesign { pList } {
     set rc [catch {
         set s $::DboSession_s_pDboSession
         DboSession -this $s
+        set mark "marked"
+        if { [catch { DboSession_MarkAllLibForSave $s $d } why] } {
+            set mark "not marked: [string map [list "\n" " " "\r" " "] $why]"
+        }
         $s SaveDesign $d
     } failed]
     if { $rc != 0 } { return [::capBridge::_err "saveDesign: $failed"] }
-    return [list OK saved $name]
+    return [list OK saved $name $mark]
 }
 
 #############################################################################
